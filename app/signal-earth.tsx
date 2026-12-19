@@ -893,6 +893,10 @@ const mapFeatureCards: MapFeatureCard[] = [
   {pointId:"catalog-johannesburg",city:"约翰内斯堡",image:"/map-signals/johannesburg-traffic-light.jpg",kicker:"STREET",offsetX:62,offsetY:58,rotate:3},
 ];
 
+function SignalStar() {
+  return <svg className="ink-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M15 2 Q18 7 19 11 Q24 10 30 11 Q26 15 22 18 Q24 23 25 29 Q19 26 16 23 Q11 27 6 29 Q8 24 9 18 Q4 15 2 12 Q6 11 12 11 Q13 6 15 2Z" /></svg>;
+}
+
 export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, replay = 0 }: {
   specialOnly?: boolean;
   replay?: number;
@@ -1327,6 +1331,15 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
     return()=>window.clearInterval(timer);
   },[specialOnly,archiveOpen,autoRotate,selectedCatalogId,selectedCity,selectedCountry,selectedStoryId]);
 
+  const searchOpen=specialOnly&&Boolean(searchTerm);
+  useEffect(()=>{
+    if(!searchOpen)return;
+    const closeOutside=(event:PointerEvent)=>{
+      if(event.target instanceof Element&&!event.target.closest(".map-search"))setSearchTerm("");
+    };
+    document.addEventListener("pointerdown",closeOutside);
+    return ()=>document.removeEventListener("pointerdown",closeOutside);
+  },[searchOpen]);
   const normalizedSearch=searchTerm.trim().toLocaleLowerCase();
   const searchResults=normalizedSearch?points.filter((point)=>[point.city,point.english,point.code,getPointCountry(point)].some((value)=>value.toLocaleLowerCase().includes(normalizedSearch))).slice(0,6):[];
   const countrySearchResults=normalizedSearch?countryCoverage.filter((country)=>[country.country,country.english,country.code,country.code2,country.capital].some((value)=>value.toLocaleLowerCase().includes(normalizedSearch))).filter((country)=>!searchResults.some((point)=>getPointCountry(point)===country.country)).slice(0,Math.max(0,9-searchResults.length)):[];
@@ -1345,7 +1358,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
     <main className={`signal-app raw-doodle-ui ${fontMode==="trackpad"?"font-trackpad":"font-fusion"}`}>
       <header className="app-header">
         <div className="brand-cluster">
-          <button className="wordmark" type="button" onClick={() => { clearSound(); clearPointOffsets(); closeFocusedRegion(); setSelectedCity(null); setSelectedStoryId(null); setSelectedCatalogId(null); setSelectedCountry(null);  setArchiveOpen(false); setAutoRotate(true); }}>
+          <button className="wordmark" aria-label="向左转向右转，返回地球" type="button" onClick={() => { clearSound(); clearPointOffsets(); closeFocusedRegion(); setSelectedCity(null); setSelectedStoryId(null); setSelectedCatalogId(null); setSelectedCountry(null);  setArchiveOpen(false); setAutoRotate(true); }}>
             <img className="traffic-mark-illustration" src="/brand/traffic-light-illustration.png" alt="" aria-hidden="true" />
             <span><small>SIGNAL EARTH · {specialOnly ? points.length : COUNTRY_COUNT}</small><strong>向左转向右转</strong></span>
           </button>
@@ -1360,33 +1373,56 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
           <button className={archiveOpen ? "active" : ""} type="button" onClick={openArchive}>特别信号 <span>{String(signalStories.length).padStart(2,"0")}</span></button>
 
         </nav>
-        <div className="map-search" onPointerDown={(event)=>event.stopPropagation()}>
-          <label><span aria-hidden="true">⌕</span><input value={searchTerm} onChange={(event)=>setSearchTerm(event.target.value)} onKeyDown={(event)=>{if(event.key==="Escape")setSearchTerm("")}} placeholder="搜索国家／城市 / COUNTRY / CITY / ISO" aria-label="搜索地图国家或城市" autoComplete="off"/></label>
+        <div className="map-search" onBlur={event=>{
+          if(specialOnly&&event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))setSearchTerm("");
+        }} onKeyDown={event=>{
+          if(!specialOnly||event.nativeEvent.isComposing)return;
+          const root=event.currentTarget;
+          const input=root.querySelector("input")!;
+          const items=Array.from(root.querySelectorAll<HTMLButtonElement>("button[role=option]"));
+          const index=items.findIndex(item=>item===event.target);
+          if(event.key==="Escape"){
+            event.stopPropagation();
+            setSearchTerm("");
+            input.focus();
+          }else if(event.key==="Enter"&&event.target===input&&items.length){
+            event.preventDefault();
+            items[0].click();
+          }else if(items.length&&(event.key==="ArrowDown"||event.key==="ArrowUp")){
+            event.preventDefault();
+            const next=index+(event.key==="ArrowDown"?1:-1);
+            (index===-1&&next<0?items.at(-1):items[next]??input)?.focus();
+          }
+        }} onPointerDown={(event)=>event.stopPropagation()}>
+          <label><span aria-hidden="true">⌕</span><input value={searchTerm} onChange={(event)=>setSearchTerm(event.target.value)} onKeyDown={specialOnly?undefined:event=>{if(event.key==="Escape")setSearchTerm("")}} placeholder={specialOnly?"搜索城市或国家":"搜索国家／城市 / COUNTRY / CITY / ISO"} aria-label="搜索地图国家或城市" autoComplete="off"/></label>
           {normalizedSearch&&<div className="map-search-results" role="listbox" aria-label="城市与国家搜索结果">
             {searchResults.map((point)=><button key={point.id} type="button" role="option" aria-selected="false" onClick={()=>locatePoint(point)}><i className={point.special?"special":point.catalogId?"collecting":"performance"}/><span><strong>{point.city}</strong><small>{point.code} · {point.english} · {getPointCountry(point)}</small></span><b>{getPointStatus(point)}</b></button>)}
             {countrySearchResults.map((country)=><button key={`country-${country.code}`} type="button" role="option" aria-selected="false" onClick={()=>selectCountry(country)}><i className={country.status.startsWith("verified")?"performance":"collecting"}/><span><strong>{country.country}</strong><small>{country.code} · {country.english} · {country.continent}</small></span><b>{country.status.startsWith("verified")?"已找到":"继续寻找"}</b></button>)}
-            {!searchResults.length&&!countrySearchResults.length&&<p>没有匹配地点 / NO MATCH</p>}
+            {!searchResults.length&&!countrySearchResults.length&&<p>{specialOnly?"没有匹配的地点，试试「柏林」或 Berlin":"没有匹配地点 / NO MATCH"}</p>}
           </div>}
         </div>
         <div className="header-tools">
           <button className="guide-toggle" type="button" onClick={()=>setGuideOpen(true)} aria-haspopup="dialog" aria-expanded={guideOpen}>新手指南 <span aria-hidden="true">?</span></button>
           <button className={`sound-toggle ${soundOn ? "on" : ""}`} type="button" onClick={toggleSound} aria-label={soundOn?"关闭声音":"开启声音"} aria-pressed={soundOn}>
-            <span aria-hidden="true">{soundOn ? "◖))" : "◖"}</span> SOUND {soundOn ? "ON" : "OFF"}
+            {specialOnly ? <svg className="volume-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 9h4l5-5v16l-5-5H3Z"/>
+              <path d={soundOn?"M16 8q3 4 0 8M19 5q5 7 0 14":"M16 10l5 5m0-5-5 5"}/>
+            </svg> : <span aria-hidden="true">{soundOn ? "◖))" : "◖"}</span>} SOUND {soundOn ? "ON" : "OFF"}
           </button>
         </div>
       </header>
 
       <dialog ref={guideRef} className="newcomer-guide" onCancel={dismissGuide} aria-labelledby="newcomer-guide-title" onPointerDown={(event)=>event.stopPropagation()}>
         <header>
-          <span>FIRST SIGNAL / 新手指南</span>
+          <span>新手指南</span>
           <button type="button" onClick={dismissGuide} aria-label="关闭新手指南">×</button>
         </header>
         <h2 id="newcomer-guide-title">从一盏灯开始</h2>
         <ol>
-          <li><b>01</b><span><strong>拖动地球</strong><small>用鼠标或手指旋转地球；底部的 − / ＋ 只改变缩放。</small></span></li>
+          <li><b>01</b><span><strong>拖动地球</strong><small>{specialOnly ? "用鼠标或手指拖动地球，看看另一面的城市。" : "用鼠标或手指旋转地球；底部的 − / ＋ 只改变缩放。"}</small></span></li>
           {specialOnly ? <>
             <li><b>02</b><span><strong>点一颗星星</strong><small>打开街头照片，点一下灯里的小人，让它跳出来。</small></span></li>
-            <li><b>03</b><span><strong>点小人，听故事</strong><small>看看它为什么特别。想见见所有伙伴？试试「全部唤醒」。</small></span></li>
+            <li><b>03</b><span><strong>点小人，读故事</strong><small>拖到伙伴身边打个招呼，或点「全部唤醒」让大家一起出发。</small></span></li>
           </> : <>
           <li><b>02</b><span><strong>点任意圆点</strong><small>城市点会打开故事，国家点则显示当地信号资料的收集状态。</small></span></li>
           <li><b>03</b><span><strong>随时回到全球</strong><small>聚焦某个城市后，点击地图上方的「返回全球视图」即可继续漫游。</small></span></li>
@@ -1397,15 +1433,18 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
 
       <section className={`earth-workspace ${selectedCity || selectedStoryId || selectedCatalogId || selectedCountry ? "has-preview" : ""} ${archiveOpen ? "is-archive" : ""}`}>
         <div className="intro-panel">
-          <p className="section-code">01 / SIGNAL EARTH</p>
+          {!specialOnly && <p className="section-code">01 / SIGNAL EARTH</p>}
           <h1 className={`lyric lyric-title ${!archiveOpen ? "landing-title" : ""}`}>{archiveOpen ? <>街角很小，<br />故事很大。</> : <><span>Turn left,</span><span>turn right</span></>}</h1>
           <p className="lyric intro-copy">{archiveOpen ? "同样是走与停，有的信号来自官方设计，有的是文化角色，也有艺术家短暂改写的街头规则。" : "世界向左 我们向右"}</p>
           {archiveOpen ? <div className="archive-summary"><strong>{String(signalStories.length).padStart(2,"0")}</strong><span>个真实案例<br />持续补充中</span><button type="button" onClick={() => setArchiveOpen(false)}>返回地球 ↗</button></div> : <>
 
             <button className="archive-cta" type="button" onClick={openArchive}><span>特别信号档案</span><small>{String(signalStories.length).padStart(2,"0")} STORIES</small><i>↗</i></button>
             <div className="city-shortcuts">{specialOnly ? points.map(point =>
-              <button key={point.id} className={peek?.id === point.storyId ? "active" : ""} type="button" onClick={() => showSpecial(point.storyId)}>
-                <span>{point.code}</span><b>{point.city}</b><i>↗</i>
+              <button key={point.id} data-seen={!!point.storyId&&seen?.has(point.storyId)}
+                aria-label={point.city+(point.storyId&&seen?.has(point.storyId)?"，已看":"，未看")}
+                aria-current={peek?.id===point.storyId?"true":undefined}
+                className={peek?.id === point.storyId ? "active" : ""} type="button" onClick={() => showSpecial(point.storyId)}>
+                <SignalStar /><b>{point.city}</b>
               </button>
             ) : cityIds.map((id) => <button key={id} className={selectedCity === id ? "active" : ""} type="button" onClick={() => selectCity(id)}><span>{cities[id].code}</span><b>{cities[id].city}</b><i>↗</i></button>)}</div>
           </>}
@@ -1417,11 +1456,15 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
           {specialOnly&&!archiveOpen&&<div className="street-detail" aria-hidden="true"><i/><b/></div>}
           {!archiveOpen && <div ref={globeShellRef} className="globe-shell" style={{transform:`scale(${zoom})`}}>
             <CobeGlobe points={points} rotation={rotation} tilt={tilt} countries={countryCoverage} />
+            {specialOnly && <svg className="pencil-rim" viewBox="0 0 500 500" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round">
+              <path strokeWidth="1.35" d="M190 21 Q218 13 251 14 C317 13 375 42 416 83 S486 182 485 249 Q486 304 460 356 C418 438 340 485 252 486 C188 487 125 461 82 417 Q14 347 15 251 C13 189 38 125 84 82 Q131 36 188 22"/>
+              <path opacity=".5" strokeWidth=".8" d="M42 137 Q71 80 126 49 M368 47 Q417 73 451 128 M485 267 Q481 337 435 398 M294 481 Q242 493 189 477 M85 417 Q51 384 35 343"/>
+            </svg>}
             {countryCoverage.map((country,countryIndex)=>{
               const active=selectedCountry?.code===country.code;
               const verified=country.status.startsWith("verified");
               const evidence=verified||country.status==="commons-category"||country.status==="traffic-category";
-              return <button key={`country-${country.code}`} data-map-point={`country-${country.code}`} className={`country-map-pin ${verified?"verified":evidence?"evidence":"collecting"} ${active?"active":""} ${focusedRegion?"muted":""}`} style={{positionAnchor:`--cobe-country-${country.code}`,left:"anchor(center)",top:"anchor(center)",opacity:focusedRegion?0:`var(--cobe-visible-country-${country.code},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) scale(var(--cobe-visible-country-${country.code},0))`,"--pin-delay":`${-((countryIndex%23)*.11)}s`} as React.CSSProperties} type="button" onPointerDown={(event)=>event.stopPropagation()} onPointerLeave={(event)=>event.currentTarget.blur()} onClick={()=>selectCountry(country)} aria-label={`查看${country.country}的行人信号收集状态`}><i/><span><strong>{country.country}</strong><small>{country.code} · {country.status.startsWith("verified")?"已找到素材":country.status==="research-needed"?"采集中":"已有线索"}</small></span></button>;
+              return <button key={`country-${country.code}`} data-map-point={`country-${country.code}`} className={`country-map-pin ${verified?"verified":evidence?"evidence":"collecting"} ${active?"active":""} ${focusedRegion?"muted":""}`} style={{positionAnchor:`--cobe-country-${country.code}`,left:"anchor(center)",top:"anchor(center)",opacity:focusedRegion?0:`var(--cobe-visible-country-${country.code},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) scale(var(--cobe-visible-country-${country.code},0))`,"--pin-delay":`${-((countryIndex%23)*.11)}s`} as React.CSSProperties} type="button" onPointerDown={(event)=>event.stopPropagation()} onPointerLeave={specialOnly?undefined:(event)=>event.currentTarget.blur()} onClick={()=>selectCountry(country)} aria-label={`查看${country.country}的行人信号收集状态`}><i/><span><strong>{country.country}</strong><small>{country.code} · {country.status.startsWith("verified")?"已找到素材":country.status==="research-needed"?"采集中":"已有线索"}</small></span></button>;
             })}
             {visiblePoints.map((point,pointIndex)=>{
               const active=point.cityId?selectedCity===point.cityId:point.storyId?selectedStoryId===point.storyId:selectedCatalogId===point.catalogId;
@@ -1436,7 +1479,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
                 transform:`translate(-50%,-50%) translate(${star.x/zoom}px,${star.y/zoom}px) scale(${1/zoom})`,
                 "--pin-fill": read ? "#171717" : "#fff",
               } : {};
-              return <button key={point.id} data-map-point={point.id} data-seen={specialOnly?Boolean(read):undefined} className={`map-pin cobe-map-pin ${point.catalogId?"catalog-pin":""} ${point.special?"special-pin":""} ${active?"active":""} ${visited?"visited":""} ${inFocus?"focus-anchor":""} ${focusedRegion&&!inFocus?"muted":""} ${focusedRegion?.seedPointId===point.id?"focus-seed":""}`} style={{positionAnchor:`--cobe-${point.id}`,left:"anchor(center)",top:"anchor(center)",opacity:focusedRegion&&!inFocus?0:`var(--cobe-visible-${point.id},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) scale(var(--cobe-visible-${point.id},0))`,"--pin-delay":`${-((pointIndex%19)*.14)}s`,...offset} as React.CSSProperties & Record<`--${string}`,string>} type="button" onPointerDown={specialOnly?undefined:(event)=>event.stopPropagation()} onPointerLeave={(event)=>event.currentTarget.blur()} onClick={event=>{if(!specialOnly||!event.detail||!suppressedPin.current)focusAndActivatePoint(point)}} aria-label={specialOnly ? `查看${point.city}特别信号，${read?"已看":"未看"}` : `聚焦并预览${point.city}${point.special?"特殊信号":"红绿灯小人"}`}><i/>{specialOnly && <svg className="ink-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M15 2 Q18 7 19 11 Q24 10 30 11 Q26 15 22 18 Q24 23 25 29 Q19 26 16 23 Q11 27 6 29 Q8 24 9 18 Q4 15 2 12 Q6 11 12 11 Q13 6 15 2Z" /></svg>}{specialOnly?<em className="star-city">{point.city}</em>:<span><strong>{point.city}</strong><small>{point.special?`SPECIAL · ${point.code}`:point.english}</small></span>}</button>;
+              return <button key={point.id} data-map-point={point.id} data-seen={specialOnly?Boolean(read):undefined} className={`map-pin cobe-map-pin ${point.catalogId?"catalog-pin":""} ${point.special?"special-pin":""} ${active?"active":""} ${visited?"visited":""} ${inFocus?"focus-anchor":""} ${focusedRegion&&!inFocus?"muted":""} ${focusedRegion?.seedPointId===point.id?"focus-seed":""}`} style={{positionAnchor:`--cobe-${point.id}`,left:"anchor(center)",top:"anchor(center)",opacity:focusedRegion&&!inFocus?0:`var(--cobe-visible-${point.id},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) scale(var(--cobe-visible-${point.id},0))`,"--pin-delay":`${-((pointIndex%19)*.14)}s`,...offset} as React.CSSProperties & Record<`--${string}`,string>} type="button" onPointerDown={specialOnly?undefined:(event)=>event.stopPropagation()} onPointerLeave={specialOnly?undefined:(event)=>event.currentTarget.blur()} onClick={event=>{if(!specialOnly||!event.detail||!suppressedPin.current)focusAndActivatePoint(point)}} aria-label={specialOnly ? `查看${point.city}特别信号，${read?"已看":"未看"}` : `聚焦并预览${point.city}${point.special?"特殊信号":"红绿灯小人"}`}><i/>{specialOnly && <SignalStar />}{specialOnly?<em className="star-city">{point.city}</em>:<span><strong>{point.city}</strong><small>{point.special?`SPECIAL · ${point.code}`:point.english}</small></span>}</button>;
             })}
             {!specialOnly&&!focusedRegion&&zoom<=1.5&&spotlightCard&&[spotlightCard].map((card)=>{
               const point=mapPoints.find((item)=>item.id===card.pointId);
@@ -1450,13 +1493,13 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
             {renderPhoto ? renderPhoto(peek, () => setPeek(null),opening && peek.id==="berlin-ampelmann") : <img src={peek.image} alt={peek.title} style={{objectPosition:peek.focalPoint}} />}
             {["pingtung","bonn","melbourne"].includes(peek.id) && <small className="photo-credit">{peek.credit}</small>}
             <button type="button" className="peek-close" aria-label="关闭信号图片" onClick={() => setPeek(null)}>×</button>
-            <figcaption>
+            <figcaption aria-live="polite">
               <button type="button" aria-label="上一个特别信号" onClick={() => setPeek(signalStories.at(signalStories.indexOf(peek)-1)!)}>←</button>
               <a href={peek.sourceUrl} target="_blank" rel="noreferrer" title={peek.credit}>{peek.city} ↗</a>
               <button type="button" aria-label="下一个特别信号" onClick={() => setPeek(signalStories[(signalStories.indexOf(peek)+1)%signalStories.length])}>→</button>
             </figcaption>
           </figure>}
-          {!archiveOpen && <div className="globe-controls" onPointerDown={(event)=>event.stopPropagation()}><button className={autoRotate?"active":""} type="button" onClick={()=>{clearPointOffsets();closeFocusedRegion();setAutoRotate((current)=>!current)}} aria-label={autoRotate?"暂停地球自转":"继续地球自转"}>{autoRotate?"Ⅱ":"▶"}</button><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value - 30)}} aria-label="向左旋转地球">←</button><span>{focusedRegion?`${focusedRegion.name} · ${focusedRegion.totalCount} 个信号点`:specialOnly?"特别信号":autoRotate?"自动巡游中 / SIGNALS PASSING":"点击圆点聚焦放大 / 缩放只改变地球"}</span><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value + 30)}} aria-label="向右旋转地球">→</button><i/><button type="button" onClick={() => adjustZoom(-.14)} aria-label="缩小地球">−</button><strong>{Math.round(zoom*100)}%</strong><button type="button" onClick={() => adjustZoom(.14)} aria-label="放大地球">＋</button></div>}
+          {!specialOnly && !archiveOpen && <div className="globe-controls" onPointerDown={(event)=>event.stopPropagation()}><button className={autoRotate?"active":""} type="button" onClick={()=>{clearPointOffsets();closeFocusedRegion();setAutoRotate((current)=>!current)}} aria-label={autoRotate?"暂停地球自转":"继续地球自转"}>{autoRotate?"Ⅱ":"▶"}</button><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value - 30)}} aria-label="向左旋转地球">←</button><span>{focusedRegion?`${focusedRegion.name} · ${focusedRegion.totalCount} 个信号点`:specialOnly?"特别信号":autoRotate?"自动巡游中 / SIGNALS PASSING":"点击圆点聚焦放大 / 缩放只改变地球"}</span><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value + 30)}} aria-label="向右旋转地球">→</button><i/><button type="button" onClick={() => adjustZoom(-.14)} aria-label="缩小地球">−</button><strong>{Math.round(zoom*100)}%</strong><button type="button" onClick={() => adjustZoom(.14)} aria-label="放大地球">＋</button></div>}
 
           {archiveOpen && <SignalArchive onClose={() => setArchiveOpen(false)} onSelectCity={specialOnly ? city => showSpecial(signalStories.find(s => s.cityId === city)?.id) : selectCity} onSelectStory={specialOnly ? showSpecial : selectStory} />}
         </div>
@@ -1564,7 +1607,7 @@ function SignalArchive({ onClose, onSelectCity, onSelectStory }: { onClose: () =
   return <section className="signal-archive" onPointerDown={(event) => event.stopPropagation()}>
     <header><div><span>FIELD NOTES / {String(signalStories.length).padStart(2,"0")}</span><h2>特别信号档案</h2><p>不只收集造型，也记录它为什么出现在这条街上。</p></div><button type="button" onClick={onClose} aria-label="关闭特别信号档案">×</button></header>
     <div className="story-grid">{signalStories.map((story, index) => <article className={`story-card story-${story.id}`} key={story.id}>
-      <figure><img src={story.image} alt={`${story.city}：${story.title}`} style={{objectPosition:story.focalPoint,"--thumb-zoom":story.thumbnailZoom} as React.CSSProperties} /><figcaption>{String(index + 1).padStart(2, "0")} / {story.period}</figcaption></figure>
+      <figure><img src={`/signal-thumbs/${story.id}.webp`} alt={`${story.city}：${story.title}`} style={{objectPosition:"center","--thumb-zoom":1} as React.CSSProperties} /><figcaption>{String(index + 1).padStart(2, "0")} / {story.period}</figcaption></figure>
       <div className="story-copy"><div className="story-meta"><span>{story.country} · {story.city}</span><b>{story.category}</b></div><h3>{story.title}</h3><p>{story.summary}</p><small>{story.detail}</small><div className="story-actions"><button type="button" onClick={() => story.cityId ? onSelectCity(story.cityId) : onSelectStory(story.id)}>在地球上看它</button><a href={story.sourceUrl} target="_blank" rel="noreferrer">来源 ↗</a></div><em>{story.credit}</em></div>
     </article>)}</div>
   </section>;

@@ -1,10 +1,10 @@
-/* Keep the two street details below the map controls. */
+/* Keep the two street details centered below the globe. */
 .discover .street-detail {
   position:absolute;
-  bottom:4px;
+  bottom:5px;
   left:50%;
   transform:translateX(-50%);
-  width:min(33vw,340px);
+  width:min(76%,53svh,440px);
   pointer-events:none;
 }
 .street-detail i,.street-detail b {
@@ -20,20 +20,42 @@
 }
 .street-detail b {
   position:absolute;
-  width:18%;
-  right:-12%;
-  bottom:50%;
-  aspect-ratio:230/153;
-  background-size:409.1304% 1092.8105%;
-  background-position:96.2025% 85.5826%;
-  clip-path:polygon(0 0,100% 0,100% 79%,62% 72%,56% 93%,17% 98%,0 46%);
+  width:min(12vw,48px);
+  right:max(-14vw,-54px);
+  bottom:40%;
+  aspect-ratio:225/206;
+  background-size:418.222% 811.65%;
+  background-position:94.97% 83.22%;
+  clip-path:polygon(0 0,100% 0,100% 92%,62% 86%,55% 100%,18% 98%,0 55%);
 }
 @media(max-width:900px){
-  .discover .street-detail{width:min(65vw,300px)}
-}
-@media(min-width:901px){
-  .discover.grouped .street-detail{left:20%;width:19%}
+  .discover .street-detail{width:min(72vw,340px);left:46%}
 }
 @media(max-height:600px){
-  .discover .street-detail{left:15%;width:15%}
+  .discover .street-detail{display:none}
+}
+
+/* Anchor the crossing to the globe, including on tall phone screens. */
+.discover .raw-doodle-ui .globe-panel{
+  --diameter:min(57vw,60svh,calc((100svh - 246px) / 1.08));
+}
+.discover .raw-doodle-ui .globe-panel .street-detail{
+  bottom:max(10px,calc(50% - var(--diameter) * .51 - 85px));
+}
+@media(max-width:900px){
+  .discover .raw-doodle-ui .globe-panel{--diameter:min(80vw,44svh)}
+  .discover .raw-doodle-ui .globe-panel .street-detail{
+    bottom:max(10px,calc(50% - var(--diameter) * .51 - 90px));
+  }
+}
+@media(max-width:900px) and (min-height:530px) and (max-height:600px){
+  .discover .raw-doodle-ui .globe-panel .street-detail{display:block;bottom:4px;width:64vw;max-width:255px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .discover .street-detail b{animation:bird-step 9s ease-in-out infinite}
+  @keyframes bird-step{
+    0%,38%,52%,100%{transform:none}
+    41%,49%{transform:translate(-5px,-7px) rotate(-5deg)}
+    44%,46%{transform:translateX(-10px)}
+  }
 }

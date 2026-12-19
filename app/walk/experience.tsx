@@ -225,6 +225,22 @@ export default function WalkExperience({defaultDiscover=false}:{defaultDiscover?
       setStory(signalStories.find(item=>item.id===params.get("story")));
     }
   },[defaultDiscover]);
+  // Warm the small photos two at a time. A direct click has higher priority.
+  useEffect(()=>{
+    if(!discover || (navigator as Navigator & {connection?:{saveData?:boolean}}).connection?.saveData)return;
+    const ids=["berlin-ampelmann",...signalStories.map(s=>s.id).filter(id=>id!=="berlin-ampelmann"),"pingtung-walk"];
+    let stopped=false;
+    function next(){
+      const id=ids.shift();
+      if(!id||stopped)return;
+      const img=new Image();
+      img.fetchPriority="low";
+      img.onload=img.onerror=next;
+      img.src=`/signal-thumbs/${id}.webp`;
+    }
+    const timer=setTimeout(()=>{next();next()},150);
+    return ()=>{stopped=true;clearTimeout(timer)};
+  },[discover]);
   const [queue,setQueue]=useState<string[]>([]);
   const [failed,setFailed]=useState(false);
   const [speech,setSpeech]=useState<{id:string;text:string}|null>(null);
@@ -286,7 +302,7 @@ export default function WalkExperience({defaultDiscover=false}:{defaultDiscover?
         const id=event.target.closest<HTMLElement>("[data-guest]")?.dataset.guest;
         if(id&&!running)speak(id);
       }}>
-      {discover?<><div aria-live="polite" className="hint">{guests.length} / {storyCount}</div>
+      {discover?<><div aria-live="polite" className="hint"><small>已唤醒</small>{guests.length} / {storyCount}</div>
         <div className="walk-tip" role="status">
           <span className="map-tip">{running?"绿灯亮了，大家出发！":failed&&!complete?"有照片没加载好，再试一次吧":complete?(seen.size===storyCount?"十八座城，星星都亮了！":"轻点读故事，拖到伙伴身边打招呼"):guests.length>1?"轻点读故事，拖到伙伴身边打招呼":"点空心星看照片，点小人读故事"}</span>
           <span className="photo-tip">轻点照片，让信号跳出来</span>

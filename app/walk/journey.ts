@@ -14,7 +14,9 @@ export function journey(button:HTMLElement,index:number,speed:number,launch?:{x:
   function layout(){
     const lamp=button.parentElement!.getBoundingClientRect();
     const globe=box(".globe-shell"), title=box(".lyric-title"), search=box(".map-search");
-    const bottom=box(".road").top;
+    const road=box(".road"), bird=box(".street-detail b");
+    const street=box(".street-detail i"), list=box(".city-shortcuts");
+    const bottom=street.height?street.bottom-street.height*.27:road.top-5;
     const clamp=(x:number)=>Math.max(28,Math.min(innerWidth-28,x));
     const spot=(x:number,y:number,a=0)=>point(clamp(x),Math.max(52,Math.min(bottom,y)),a);
     const cx=globe.width?globe.left+globe.width/2:innerWidth*.6;
@@ -22,9 +24,9 @@ export function journey(button:HTMLElement,index:number,speed:number,launch?:{x:
     const r=Math.max(0,Math.min(globe.width*.46,cy-60,bottom-cy));
     const orbit=(a:number)=>spot(cx+r*Math.sin(a),cy-r*Math.cos(a),a);
     const home=point(lamp.left+25,lamp.top+45);
-    const first=spot(32,bottom), last=spot(innerWidth-35,bottom);
+    const first=spot(street.width?street.left+14:32,bottom), last=spot(bird.width?street.right-20:innerWidth-35,bottom);
     const t1=spot(title.left+12,title.top+3), t2=spot(title.left+Math.min(176,title.width-12),title.top+3);
-    const s1=spot(search.left+16,search.top),s2=spot(search.right-16,search.top);
+    const s1=search.width?spot(search.left+16,search.top):t1,s2=search.width?spot(search.right-16,search.top):t2;
     const paths:{a:Spot,b:Spot,d:number,h:number,arc:boolean,steps:number}[]=[];
     let steps=0;
     let current=home;
@@ -43,38 +45,48 @@ export function journey(button:HTMLElement,index:number,speed:number,launch?:{x:
       }
     }
     if(groupSize&&launch){
-      const panel=box(".globe-panel");
-      const compact=innerWidth<=900;
-      const i=launch.slot, across=compact?5:4;
-      const sideCount=groupSize/2-across;
-      const size=Math.min(1.18,Math.max(.68,Math.min(panel.height/510,innerWidth/455)));
-      // Leave the globe's centre and controls free. Each walker has its own
-      // stretch of pavement and can stop, reverse or hop onto a higher ledge.
-      const right=i%2===1;
-      const row=Math.floor(i/2);
-      const gap=42*size;
-      const controls=box(".globe-controls");
-      const floor=compact?bottom-2:controls.height?Math.min(bottom,controls.top-5):bottom;
-      const top=compact?Math.max(panel.top+gap,title.bottom+gap+8):panel.top+gap*1.4;
-      const edge=compact?28:panel.left+gap;
-      const end=compact?innerWidth-28:panel.right-gap;
+      const compact=!list.width;
+      const i=launch.slot;
       const seed=(i*7%13)/13;
+      const size=Math.min(1.08,Math.max(.63,Math.min((bottom-title.bottom)/530,innerWidth/475)));
+      const gap=42*size;
+      const radius=Math.min(globe.width*.47,innerWidth*.45);
+      const rim=(angle:number)=>spot(cx+radius*Math.sin(angle),cy-radius*Math.cos(angle),angle*.55);
       let from:Spot,to:Spot;
-      if(row<across){
-        const span=(end-edge)/across;
-        const left=edge+row*span;
-        const y=right?floor:top;
-        const offset=right?-1:1;
-        from=spot(left+gap*.55,y+offset*seed*gap*(compact&&!right?1.15:.61));
-        to=spot(left+span-gap*.55,y+offset*(1-seed)*gap*(compact&&!right?1.15:.5));
+      if(i<5){
+        // Stagger the walkers along the crossing, keeping the bird's end free.
+        const start=street.width?street.left:innerWidth*.15;
+        const lane=(street.width||innerWidth*.7)/5;
+        from=spot(start+lane*(i+.24),bottom);
+        to=spot(start+lane*(i+.76),bottom-4*seed);
+      }else if(i<8){
+        const angle=(i-6)*.52;
+        from=rim(angle-.16);
+        to=rim(angle+.16);
+      }else if(i<12){
+        const side=i%2?1:-1;
+        const y=cy+radius*(i<10?-.33:.29);
+        const margin=list.width?list.right+gap*.55:0;
+        from=spot(Math.max(margin,cx+side*(radius+gap*.65)),y);
+        to=spot(Math.max(margin,cx+side*(radius+gap*1.7)),y+gap*.6);
+      }else if(i<14){
+        const right=i===13;
+        const x=right?title.right:title.left;
+        const dir=right?1:-1;
+        from=spot(x+dir*gap*.72,title.bottom);
+        to=spot(x+dir*gap*1.85,title.bottom-9);
+      }else if(!compact){
+        const row=i-14;
+        const y=list.top+list.height*(.15+row*.25);
+        const x=list.left-gap*.4;
+        from=spot(x,y);
+        to=spot(x-gap*.9,y+gap*.33);
       }else{
-        const sideFloor=compact&&controls.height?controls.top:floor;
-        const step=Math.max(0,(sideFloor-top-gap*2.3)/sideCount);
-        const y=top+gap*1.3+step*(row-across+.5);
-        const space=Math.max(12,(end-edge-globe.width)/2-12);
-        const outside=right?end:edge;
-        from=spot(outside,y+step*(compact?.28:.17));
-        to=spot(outside+(right?-1:1)*space,y-step*(compact?.28:.18));
+        // On phones the index is hidden. Use the shoulders of the globe.
+        const side=i%2?1:-1;
+        const angle=i<16?.97:2.37;
+        from=rim(side*(angle-.12));
+        to=rim(side*(angle+.14));
       }
       if(i%3===1)[from,to]=[to,from];
       current=point(launch.x,launch.y);
@@ -82,16 +94,19 @@ export function journey(button:HTMLElement,index:number,speed:number,launch?:{x:
       go(from,34+seed*26,intro);
       const duration=.8+Math.hypot(to.x-from.x,to.y-from.y)/(48+seed*35);
       pause(.12+seed*.86);
-      go(to,i%3===0&&!(compact&&row<across)?gap*.52:0,duration);
+      go(to,i%3===0?gap*.52:0,duration);
       pause(.38+seed*.95);
-      go(from,i%3===1&&!(compact&&row<across)?gap*.44:0,duration*.84);
+      go(from,i%3===1?gap*.44:0,duration*.84);
       pause(.3);
       return {home,paths,intro,total:paths.reduce((n,p)=>n+p.d,0),size};
     }
-    const base=spot(home.x,bottom);
+    const base=spot(street.width?street.left+street.width*(.18+.12*(launch?.slot??0)):home.x,bottom);
     if(launch){
       current=point(launch.x,launch.y);
       if(star && star.isConnected){
+        go(base,36,.62);
+        go(spot(base.x+30,bottom),7,.35);
+        pause(.45);
         const rect=star.getBoundingClientRect();
         const x=rect.left+rect.width/2-30,y=rect.top+rect.height/2+20;
         go(spot(x-38,y),69,.65);
@@ -112,7 +127,12 @@ export function journey(button:HTMLElement,index:number,speed:number,launch?:{x:
     }else go(base,42,.48);
     const intro=paths.reduce((sum,p)=>sum+p.d,0);
     if(index===0){
-      go(first);go(spot(t1.x,box(".archive-cta").top||cy),38,.68);
+      go(first);
+      if(list.width){
+        go(spot(list.left-32,list.bottom-12),25,.74);
+        go(spot(list.left-30,list.top+30),28,1.35);
+        pause(.6);
+      }
       go(t1,44,.7);go(t2);pause(.85);globeWalk(1);go(last,25,.86);go(base);
     }else if(index===1){
       go(spot(cx,bottom));go(orbit(1.12),42,.66);
@@ -151,7 +171,7 @@ export function journey(button:HTMLElement,index:number,speed:number,launch?:{x:
         const target=reduced?paths[paths.length-1].b:point(x,y,angle);
         const bob=groupSize&&!reduced&&launch?Math.sin(time*3+launch.slot)*1.5:0;
         const dx=target.x-home.x,dy=Math.max(50,target.y)-home.y-bob;
-        button.style.transform=`translate(${dx}px,${dy}px) rotate(${target.angle}rad) scale(${size*(button.dataset.fixed==="true"?1:star && time>.64 && time<5.77?1:dir)*(!launch&&index===2?-1:1)},${size})`;
+        button.style.transform=`translate(${dx}px,${dy}px) rotate(${target.angle}rad) scale(${size*(button.dataset.fixed==="true"?1:star && time>2.06 && time<7.19?1:dir)*(!launch&&index===2?-1:1)},${size})`;
         return reduced?0:phase;
       }
       return 0;

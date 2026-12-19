@@ -3,28 +3,15 @@
 import {useEffect,useRef,useState} from "react";
 import {journey} from "./journey";
 
-// Each lit glyph's bounds in a normalized 220 × 220 photo.
-const bounds:Record<string,number[]> = {
-  pingtung:[75,56,65,101], melbourne:[108,106,15,35], bonn:[106,58,35,61],
-  aarhus:[149,111,12,8], odense:[52,107,22,34], friedberg:[24,25,171,153],
-  "prague-ztohoven": [114,101,16,24],
-  "vienna-couples": [86,86,18,19],
-  "utrecht-miffy": [127,50,21,13],
-  "mainz-det": [145,121,29,60],
-  "munich-pumuckl": [96,84,19,35],
-  "rotterdam-panda": [111,56,16,10],
-  "berlin-ampelmann": [49,48,97,78],
-  "london-pride": [62,141,23,34],
-  "edinburgh-pride": [78,128,58,48],
-  "trier-marx": [103,102,7,12],
-  "wellington-carmen": [101,112,18,51],
-  "hameln-pied-piper": [84,75,47,56],
-};
+import {bounds} from "./bounds";
+import cropData from "./crops.json";
+
+const crops:Record<string,number[]>=cropData;
 type Story={id:string;city:string;image:string;title:string};
 export type Guest={opening?:boolean;story:Story;mask:HTMLCanvasElement;x:number;y:number;size:number;slot:number};
 
-function extract(photo:HTMLImageElement,id:string){
-  const [x,y,w,h]=bounds[id];
+function extract(photo:HTMLImageElement,id:string,box:number[]){
+  const [x,y,w,h]=box;
   const width=w*photo.naturalWidth/220,height=h*photo.naturalHeight/220;
   const mask=document.createElement("canvas");
   const scale=160/Math.max(width,height);
@@ -98,46 +85,57 @@ function extract(photo:HTMLImageElement,id:string){
 
 export function LightPhoto({story,release,invited,opening,delay,onFailure,onView}:{onView?:(id:string)=>void;delay?:number;onFailure?:()=>void;opening:boolean;story:Story;release:(guest:Guest)=>void;invited:boolean}){
   const [ready,setReady]=useState(false);
+  const [original,setOriginal]=useState(false);
+  const [failed,setFailed]=useState(false);
   const proposal=story.id==="pingtung";
   const [walking,setWalking]=useState(false);
+  const id=walking?"pingtung-walk":story.id;
   const trigger=useRef<HTMLButtonElement>(null);
   const overlay=useRef<HTMLCanvasElement>(null);
   useEffect(()=>{
-    if(!invited || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    if(!ready || !invited || matchMedia("(prefers-reduced-motion: reduce)").matches)return;
     const visitor=document.querySelector<HTMLElement>(".guest:has(.guide) .pedestrian");
     const photo=overlay.current?.parentElement;
     if(!visitor||!photo)return;
     const rect=photo.getBoundingClientRect();
     const home=visitor.parentElement!.getBoundingClientRect();
-    const x=rect.left-home.left-45,y=rect.top+rect.height*.52-home.top;
+    const x=Math.max(0,rect.left-64)-home.left;
+    const y=rect.top+rect.height*.52-home.top;
     const knock=visitor.animate([0,1,0,1,0].map(t=>({
       transform:"translate("+(x+t*9)+"px,"+(y-t*4)+"px) rotate("+(t*12)+"deg)"
     })),{duration:560,easing:"ease-in-out",iterations:Infinity});
     return ()=>knock.cancel();
-  },[invited]);
+  },[invited,ready]);
   useEffect(()=>{
     if(!ready||!(opening||walking||delay!==undefined))return;
     const timer=setTimeout(()=>trigger.current?.click(),walking?delay===undefined?950:550:delay??1100);
     return ()=>clearTimeout(timer);
   },[ready,opening,walking,delay]);
-  return <button ref={trigger} type="button" className={"light-photo "+story.id+(walking?" walking":"")} aria-label={"放出"+story.city+"信号"} disabled={!ready}
+  return <button ref={trigger} type="button" className={"light-photo "+story.id+(walking?" walking":"")} aria-label={failed?"重新加载"+story.city+"照片":"放出"+story.city+"信号"} aria-busy={!ready&&!failed} disabled={!ready&&!failed}
     onClick={()=>{
-      if(proposal&&!walking){setReady(false);setWalking(true);return}
+      if(failed){setOriginal(false);setFailed(false);return}
+      if(proposal&&!walking){setReady(false);setOriginal(false);setWalking(true);return}
       const mask=overlay.current!;
       const rect=mask.getBoundingClientRect();
       release({opening,story,mask,x:rect.left+rect.width/2,y:rect.bottom,size:Math.max(rect.width,rect.height)/40,slot:0});
     }}>
-    <img onError={onFailure} key={String(walking)} src={walking?"/signal-stories/pingtung-walk.jpg":story.image} alt={story.title} onLoad={event=>{
+    {!ready&&<span className="photo-status" role="status">{failed?"加载失败，点此重试":"正在加载…"}</span>}
+    {!failed&&<img fetchPriority="high" onError={()=>{
+      if(!original)setOriginal(true);
+      else if(onFailure)onFailure();
+      else setFailed(true);
+    }} key={id+String(original)} src={original?(walking?"/signal-stories/pingtung-walk.jpg":story.image):`/signal-thumbs/${id}.webp`} alt={story.title} onLoad={event=>{
       const photo=event.currentTarget;
       onView?.(story.id);
       const mask=overlay.current!;
       if(proposal&&!walking){setReady(true);return}
-      const source=extract(photo,story.id);
-      const [x,y,w,h]=bounds[story.id];
+      const box=(!original&&crops[id])||bounds[story.id];
+      const source=extract(photo,story.id,box);
+      const [x,y,w,h]=box;
       const unit=Math.max(photo.naturalWidth,photo.naturalHeight);
       const rw=photo.naturalWidth/unit,rh=photo.naturalHeight/unit;
       // Keep the image and its clickable glyph in the same crop, even on resize.
-      if(!opening&&delay===undefined&&story.id!=="friedberg"){
+      if(original&&!opening&&delay===undefined&&story.id!=="friedberg"){
         const aspect=photo.naturalWidth/photo.naturalHeight;
         const crop=Math.min(1,Math.max(.32,Math.max(w*aspect,h)/220*2.25));
         const height=Math.max(1,1/aspect)/crop;
@@ -152,9 +150,9 @@ export function LightPhoto({story,release,invited,opening,delay,onFailure,onView
       }
       mask.width=source.width;mask.height=source.height;
       mask.getContext("2d")!.drawImage(source,0,0);
-      if(opening||delay!==undefined||story.id==="friedberg")Object.assign(mask.style,{left:((1-rw)/2+x/220*rw)*100+"%",top:((1-rh)/2+y/220*rh)*100+"%",width:w/220*rw*100+"%",height:h/220*rh*100+"%"});
+      if(!original||opening||delay!==undefined||story.id==="friedberg")Object.assign(mask.style,{left:((1-rw)/2+x/220*rw)*100+"%",top:((1-rh)/2+y/220*rh)*100+"%",width:w/220*rw*100+"%",height:h/220*rh*100+"%"});
       setReady(true);
-    }}/>
+    }}/> }
     <canvas ref={overlay} className={invited?"invited":""}/>
   </button>;
 }
