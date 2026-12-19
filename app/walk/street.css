@@ -1,0 +1,39 @@
+/* Keep the two street details below the map controls. */
+.discover .street-detail {
+  position:absolute;
+  bottom:4px;
+  left:50%;
+  transform:translateX(-50%);
+  width:min(33vw,340px);
+  pointer-events:none;
+}
+.street-detail i,.street-detail b {
+  display:block;
+  background-image:url(/street/diary.png);
+  background-repeat:no-repeat;
+}
+.street-detail i {
+  aspect-ratio:840/112;
+  background-size:112.024% 1492.857%;
+  background-position:31.68% 88.9%;
+  clip-path:inset(36% 0 0);
+}
+.street-detail b {
+  position:absolute;
+  width:18%;
+  right:-12%;
+  bottom:50%;
+  aspect-ratio:230/153;
+  background-size:409.1304% 1092.8105%;
+  background-position:96.2025% 85.5826%;
+  clip-path:polygon(0 0,100% 0,100% 79%,62% 72%,56% 93%,17% 98%,0 46%);
+}
+@media(max-width:900px){
+  .discover .street-detail{width:min(65vw,300px)}
+}
+@media(min-width:901px){
+  .discover.grouped .street-detail{left:20%;width:19%}
+}
+@media(max-height:600px){
+  .discover .street-detail{left:15%;width:15%}
+}

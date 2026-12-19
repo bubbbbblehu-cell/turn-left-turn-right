@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useCallback, useEffect, useRef, useState } from "react";
+import {useStreetMusic} from "./walk/music";
 import createGlobe, { type Globe, type Marker } from "cobe";
 
 type CityId = "berlin" | "shanghai" | "taipei" | "tokyo" | "newyork" | "london" | "seoul" | "sydney" | "vienna" | "amsterdam" | "paris" | "copenhagen" | "lisbon" | "prague" | "singapore" | "bangkok" | "hongkong" | "mexicocity" | "saopaulo" | "capetown";
@@ -922,10 +923,18 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
 
   const [collected, setCollected] = useState<Set<CityId>>(new Set());
   const [soundOn, setSoundOn] = useState(false);
+  const music=useStreetMusic(specialOnly);
+  useEffect(()=>{
+    if(!specialOnly)return;
+    try { setSoundOn(localStorage.getItem("street-muted")==="no"); }
+    catch { setSoundOn(false); }
+  },[specialOnly]);
   const [soundLayers, setSoundLayers] = useState<Record<SoundLayer, boolean>>({ signal: true, ambient: true, performance: true });
   const [searchTerm,setSearchTerm]=useState("");
   const [fontMode,setFontMode]=useState<FontMode>("trackpad");
   const [focusedRegion,setFocusedRegion]=useState<FocusRegion|null>(null);
+  const guideRef=useRef<HTMLDialogElement>(null);
+  const guideKey=specialOnly?"signal-earth-discover-guide-seen":"signal-earth-guide-seen";
   const [guideOpen,setGuideOpen]=useState(false);
   const dragOrigin = useRef<{ id:number; x: number; y: number; rotation: number; tilt: number } | null>(null);
   const globeShellRef=useRef<HTMLDivElement|null>(null);
@@ -1084,7 +1093,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
   useEffect(() => {
     if (!peek) return;
     const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPeek(null);
+      if (event.key === "Escape" && !guideRef.current?.open) setPeek(null);
     };
     window.addEventListener("keydown", dismiss);
     return () => window.removeEventListener("keydown", dismiss);
@@ -1139,14 +1148,26 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
   },[running,clearSound]);
 
   useEffect(()=>{
-    if(typeof window==="undefined")return;
-    setGuideOpen(!window.localStorage.getItem("signal-earth-guide-seen"));
-  },[]);
+    const params=new URLSearchParams(location.search);
+    if(specialOnly ? params.has("story") || params.has("city") : params.has("discover")) return;
+    try {
+      setGuideOpen(!localStorage.getItem(guideKey));
+    } catch {
+      setGuideOpen(true);
+    }
+  },[guideKey,specialOnly]);
 
-  const dismissGuide=useCallback(()=>{
-    if(typeof window!=="undefined")window.localStorage.setItem("signal-earth-guide-seen","true");
+  useEffect(()=>{
+    const dialog=guideRef.current;
+    if(!dialog || !guideOpen)return;
+    dialog.showModal();
+    return ()=>dialog.close();
+  },[guideOpen]);
+
+  const dismissGuide=()=>{
     setGuideOpen(false);
-  },[]);
+    try { localStorage.setItem(guideKey,"true"); } catch { /* Private browsing */ }
+  };
 
   const finishPerformance = useCallback((id: CityId) => {
     clearSound();
@@ -1178,9 +1199,15 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
   }, [clearSound, finishPerformance, queueTone, selectedCity, tone]);
 
   const toggleSound = useCallback(() => {
+    if(specialOnly){
+      music(!soundOn);
+      setSoundOn(!soundOn);
+      try { localStorage.setItem("street-muted",soundOn?"yes":"no"); } catch {}
+      return;
+    }
     if (soundOn) { clearSound(); setSoundOn(false); void audioContext.current?.suspend(); }
     else { setSoundOn(true); tone(659, 0.16, "signal", true); }
-  }, [clearSound, soundOn, tone]);
+  }, [clearSound, soundOn, tone, specialOnly, music]);
 
   const toggleLayer = useCallback((layer: SoundLayer) => {
     const next = !soundLayers[layer];
@@ -1243,7 +1270,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
     if(!event.isPrimary||event.button!==0)return;
     suppressedPin.current=false;
     setPeek(null);
-    setAutoRotate(false);
+    if(!specialOnly)setAutoRotate(false);
     clearPointOffsets();
     dragOrigin.current = { id:event.pointerId, x: event.clientX, y: event.clientY, rotation, tilt };
     if(!(event.target as Element).closest(".special-pin"))event.currentTarget.setPointerCapture(event.pointerId);
@@ -1264,7 +1291,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
 
   const openArchive = useCallback(() => {
     clearSound();
-    setAutoRotate(false);
+    if(!specialOnly)setAutoRotate(false);
     clearPointOffsets();
     closeFocusedRegion();
     setSelectedCity(null);
@@ -1272,7 +1299,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
     setSelectedCatalogId(null);
 
     setArchiveOpen(true);
-  }, [clearPointOffsets,clearSound,closeFocusedRegion]);
+  }, [clearPointOffsets,clearSound,closeFocusedRegion,specialOnly]);
 
   useEffect(() => () => { clearSound(); void audioContext.current?.close(); }, [clearSound]);
 
@@ -1281,15 +1308,16 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
     let timer:number;
     const start=window.setTimeout(()=>{
-      let last=performance.now();
+      const began=performance.now();
+      let last=began;
       const spin=(now:number)=>{
         const delta=Math.min(50,Math.max(0,now-last));
         last=now;
-        setRotation(current=>(current+delta*.0025)%360);
+        setRotation(current=>(current+delta*.0025*Math.min(1,(now-began)/480))%360);
         timer=requestAnimationFrame(spin);
       };
       timer=requestAnimationFrame(spin);
-    },specialOnly ? 6000 : 0);
+    },specialOnly ? 450 : 0);
     return()=>{window.clearTimeout(start);cancelAnimationFrame(timer)};
   },[running,specialOnly,peek,archiveOpen,autoRotate,dragging,selectedCatalogId,selectedCity,selectedCountry,selectedStoryId]);
 
@@ -1341,14 +1369,14 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
           </div>}
         </div>
         <div className="header-tools">
-          {!specialOnly&&<button className="guide-toggle" type="button" onClick={()=>setGuideOpen(true)} aria-haspopup="dialog" aria-expanded={guideOpen}>新手指南 <span aria-hidden="true">?</span></button>}
-          <button className={`sound-toggle ${soundOn ? "on" : ""}`} type="button" onClick={toggleSound} aria-pressed={soundOn}>
+          <button className="guide-toggle" type="button" onClick={()=>setGuideOpen(true)} aria-haspopup="dialog" aria-expanded={guideOpen}>新手指南 <span aria-hidden="true">?</span></button>
+          <button className={`sound-toggle ${soundOn ? "on" : ""}`} type="button" onClick={toggleSound} aria-label={soundOn?"关闭声音":"开启声音"} aria-pressed={soundOn}>
             <span aria-hidden="true">{soundOn ? "◖))" : "◖"}</span> SOUND {soundOn ? "ON" : "OFF"}
           </button>
         </div>
       </header>
 
-      {!specialOnly&&guideOpen&&<aside className="newcomer-guide" role="dialog" aria-modal="false" aria-labelledby="newcomer-guide-title" onPointerDown={(event)=>event.stopPropagation()}>
+      <dialog ref={guideRef} className="newcomer-guide" onCancel={dismissGuide} aria-labelledby="newcomer-guide-title" onPointerDown={(event)=>event.stopPropagation()}>
         <header>
           <span>FIRST SIGNAL / 新手指南</span>
           <button type="button" onClick={dismissGuide} aria-label="关闭新手指南">×</button>
@@ -1356,11 +1384,16 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
         <h2 id="newcomer-guide-title">从一盏灯开始</h2>
         <ol>
           <li><b>01</b><span><strong>拖动地球</strong><small>用鼠标或手指旋转地球；底部的 − / ＋ 只改变缩放。</small></span></li>
+          {specialOnly ? <>
+            <li><b>02</b><span><strong>点一颗星星</strong><small>打开街头照片，点一下灯里的小人，让它跳出来。</small></span></li>
+            <li><b>03</b><span><strong>点小人，听故事</strong><small>看看它为什么特别。想见见所有伙伴？试试「全部唤醒」。</small></span></li>
+          </> : <>
           <li><b>02</b><span><strong>点任意圆点</strong><small>城市点会打开故事，国家点则显示当地信号资料的收集状态。</small></span></li>
           <li><b>03</b><span><strong>随时回到全球</strong><small>聚焦某个城市后，点击地图上方的「返回全球视图」即可继续漫游。</small></span></li>
+          </>}
         </ol>
-        <footer><small>声音默认关闭，可从右上角随时开启。</small><button type="button" onClick={dismissGuide}>开始探索 ↗</button></footer>
-      </aside>}
+        <footer><small>{specialOnly?(soundOn?"开始探索后播放音乐，点右上角声音按钮可静音。":"音乐已关闭，点右上角声音按钮可开启。"):"声音默认关闭，可从右上角随时开启。"}</small><button type="button" onClick={dismissGuide}>开始探索 ↗</button></footer>
+      </dialog>
 
       <section className={`earth-workspace ${selectedCity || selectedStoryId || selectedCatalogId || selectedCountry ? "has-preview" : ""} ${archiveOpen ? "is-archive" : ""}`}>
         <div className="intro-panel">
@@ -1381,6 +1414,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
         </div>
 
         <div className={`globe-panel ${dragging ? "dragging" : ""} ${autoRotate ? "auto-rotating" : ""} ${focusedRegion?"region-focused":""}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stopDragging} onPointerCancel={stopDragging} onLostPointerCapture={stopDragging} onWheel={specialOnly?undefined:(event)=>{event.preventDefault();adjustZoom(event.deltaY>0?-.08:.08)}}>
+          {specialOnly&&!archiveOpen&&<div className="street-detail" aria-hidden="true"><i/><b/></div>}
           {!archiveOpen && <div ref={globeShellRef} className="globe-shell" style={{transform:`scale(${zoom})`}}>
             <CobeGlobe points={points} rotation={rotation} tilt={tilt} countries={countryCoverage} />
             {countryCoverage.map((country,countryIndex)=>{
@@ -1412,7 +1446,7 @@ export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, re
           </div>}
           {!archiveOpen&&focusedRegion&&<div className="globe-focus-note" onPointerDown={(event)=>event.stopPropagation()}><span><small>{focusedRegion.focusCode} · {focusedRegion.english}</small><strong>{focusedRegion.focusCity}已居中</strong><em>{focusedRegion.name}：{focusedRegion.totalCount} 个城市信号点 · {focusedRegion.specialCount} 个特别信号 · {focusedRegion.evidenceCount} 个已有素材</em></span><button type="button" onClick={returnToGlobalView}>← 返回全球视图</button></div>}
           {parade}
-          {!running && peek && <figure className={opening && peek.id==="berlin-ampelmann"?"signal-peek opening":"signal-peek"} onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>
+          {!running && !guideOpen && peek && <figure className={opening && peek.id==="berlin-ampelmann"?"signal-peek opening":"signal-peek"} onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>
             {renderPhoto ? renderPhoto(peek, () => setPeek(null),opening && peek.id==="berlin-ampelmann") : <img src={peek.image} alt={peek.title} style={{objectPosition:peek.focalPoint}} />}
             {["pingtung","bonn","melbourne"].includes(peek.id) && <small className="photo-credit">{peek.credit}</small>}
             <button type="button" className="peek-close" aria-label="关闭信号图片" onClick={() => setPeek(null)}>×</button>

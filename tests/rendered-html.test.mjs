@@ -26,28 +26,15 @@ test("server-renders the Signal Earth product shell", async () => {
   assert.match(html, /世界向左 我们向右/);
   assert.match(html, /lyric lyric-title landing-title/);
   assert.match(html, /lyric intro-copy/);
-  assert.match(html, /全球绿灯/);
+  assert.match(html, /walk-demo roam discover/);
+  assert.match(html, /全部唤醒/);
   assert.match(html, /特别信号档案/);
-  assert.match(html, /柏林/);
-  assert.match(html, /上海/);
-  assert.match(html, /台北/);
-  assert.match(html, /东京/);
-  assert.match(html, /纽约/);
-  assert.match(html, /伦敦/);
-  assert.match(html, /首尔/);
-  assert.match(html, /悉尼/);
-  assert.match(html, /维也纳/);
-  assert.match(html, /阿姆斯特丹/);
-  assert.match(html, /巴黎/);
-  assert.match(html, /哥本哈根/);
-  assert.match(html, /里斯本/);
-  assert.match(html, /布拉格/);
-  assert.match(html, /新加坡/);
-  assert.match(html, /曼谷/);
-  assert.match(html, /香港/);
-  assert.match(html, /墨西哥城/);
-  assert.match(html, /圣保罗/);
-  assert.match(html, /开普敦/);
+  assert.match(html, /从一盏灯开始/);
+  assert.equal(new Set([...html.matchAll(/data-map-point="([^"]+)"/g)].map(match => match[1])).size, 18);
+  for (const city of ["柏林", "伦敦", "维也纳", "布拉格", "屏东", "波恩", "墨尔本"]) {
+    assert.ok(html.includes(city), city);
+  }
+  assert.doesNotMatch(html, /全球绿灯/);
   assert.match(html, /SOUND/);
   assert.match(html, /OFF/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/);

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SignalEarth } from "./signal-earth";
+import WalkExperience from "./walk/experience";
 
 export const metadata: Metadata = {
   title: "向左转向右转 / Signal Earth",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return <SignalEarth />;
+  return <WalkExperience defaultDiscover />;
 }
