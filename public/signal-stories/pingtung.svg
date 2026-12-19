@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="440" viewBox="0 0 220 220">
+<rect width="220" height="220" fill="#f6f5f2"/><circle cx="110" cy="110" r="104" fill="#121514" stroke="#313534" stroke-width="5"/>
+<defs><pattern id="dots" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.32" fill="white"/></pattern><mask id="mesh"><rect width="220" height="220" fill="url(#dots)"/></mask></defs>
+<g mask="url(#mesh)" fill="#45ffb3" stroke="#45ffb3" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"><g fill="#ff4548" stroke="#ff4548"><circle cx="67" cy="94" r="8"/><circle cx="151" cy="67" r="8"/><path d="M63 117l11-3-6 26H57zM150 89l-17 40h32z"/><path fill="none" d="M61 139v20H40m27-21 22-6 5 25h9M73 115l16 2 14-10m42-17-19 20-9-4m36-14 16 16m-25 24-2 28m15-28 3 28"/><path stroke-width="2" d="M109 80C74 57 103 41 109 55C122 41 138 59 109 80Z"/></g></g></svg>

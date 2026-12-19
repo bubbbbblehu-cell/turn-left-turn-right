@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useCallback, useEffect, useRef, useState } from "react";
 import createGlobe, { type Globe, type Marker } from "cobe";
 
 type CityId = "berlin" | "shanghai" | "taipei" | "tokyo" | "newyork" | "london" | "seoul" | "sydney" | "vienna" | "amsterdam" | "paris" | "copenhagen" | "lisbon" | "prague" | "singapore" | "bangkok" | "hongkong" | "mexicocity" | "saopaulo" | "capetown";
 type PreviewPhase = "preview" | "performing" | "complete";
-type GroupMove = "walk" | "dance" | "spin";
+
 type SoundLayer = "signal" | "ambient" | "performance";
 type FontMode = "fusion" | "trackpad";
 type AssetKind = "城市专属" | "国家通用" | "照片追踪" | "概念占位" | "补充参考";
@@ -280,7 +280,13 @@ const cities: Record<CityId, City> = {
   },
 };
 
-const signalStories: SignalStory[] = [
+export const signalStories: SignalStory[] = [
+  {"id":"pingtung","city":"屏东","country":"中国台湾","english":"Pingtung","code":"PIF","lat":22.67,"lon":120.49,"title":"红灯求婚，绿灯牵手","period":"2018","category":"公共倡议","summary":"红灯时，一人单膝跪地。绿灯亮起，两人牵手过街。","sourceUrl":"https://www.straitstimes.com/asia/east-asia/traffic-light-men-in-southern-taiwan-get-girlfriends-ahead-of-valentines-day","credit":"民视新闻 · 实拍视频截图 / The Straits Times","detail":"两帧取自民视新闻对屏东路口的报道。点红灯看两人牵手过街。","image":"/signal-stories/pingtung.jpg","focalPoint":"50% 50%","thumbnailZoom":1},
+  {"id":"odense","city":"欧登塞","country":"丹麦","english":"Odense","code":"ODE","lat":55.397,"lon":10.39,"title":"安徒生走过故乡","period":"2022 年实拍","category":"文化角色","summary":"欧登塞用安徒生的剪影作为行人通行的绿灯。","sourceUrl":"https://commons.wikimedia.org/wiki/File:HC_Andersen_traffic_light_Odense_02.jpg","credit":"Ciara Ní Riain · CC BY-SA 4.0","detail":"仔细看，灯里的作家还拄着手杖。","image":"/signal-stories/odense.jpg","focalPoint":"28% 55%","thumbnailZoom":1},
+  {"id":"aarhus","city":"奥胡斯","country":"丹麦","english":"Aarhus","code":"AAR","lat":56.16,"lon":10.2,"title":"维京人过街","period":"2022 年实拍","category":"文化角色","summary":"仔细看绿灯里的人，他手里还握着一把小斧头。","sourceUrl":"https://commons.wikimedia.org/wiki/File:Traffic_light_detail_in_Aarhus.jpg","credit":"Dannyps · CC BY-SA 4.0","detail":"动画取自实拍灯面，经过裁切与调色，按 CC BY-SA 4.0 共享。","image":"/signal-stories/aarhus.jpg","focalPoint":"71% 52%","thumbnailZoom":1},
+  {"id":"friedberg","city":"弗里德贝格","country":"德国","english":"Friedberg","code":"FRB","lat":50.335,"lon":8.755,"title":"绿灯亮起，猫王登场","period":"实拍记录","category":"文化角色","summary":"弗里德贝格的行人灯里定格了猫王的舞姿。","sourceUrl":"https://commons.wikimedia.org/wiki/File:IMG-Friedberg_Elvis.jpg","credit":"Mitumial · CC0","detail":"灯面保留了他屈膝、伸手的姿势。","image":"/signal-stories/friedberg.jpg","focalPoint":"50% 50%","thumbnailZoom":1},
+  {"id":"bonn","city":"波恩","country":"德国","english":"Bonn","code":"BNN","lat":50.735,"lon":7.099,"title":"贝多芬的绿灯","period":"城市信号","category":"文化角色","summary":"波恩用贝多芬的抽象肖像点亮过街信号。","sourceUrl":"https://www1.wdr.de/kultur/besondere-ampel-maennchen-figuren-nrw-100.html","credit":"picture alliance / D. Kerlekin / Snowfield Photograph · WDR","detail":"灯面用深色线条勾出作曲家的头发和五官。","image":"/signal-stories/bonn.jpg","focalPoint":"50% 50%","thumbnailZoom":1},
+  {"id":"melbourne","city":"墨尔本","country":"澳大利亚","english":"Melbourne","code":"MEL","lat":-37.8136,"lon":144.9631,"title":"穿裙子的行人","period":"2017","category":"公共倡议","summary":"墨尔本市中心的路口曾为女性剪影亮起绿灯。","sourceUrl":"https://www.abc.net.au/news/2017-03-07/female-traffic-light-signals-melbourne-pedestrian-crossing/8330560","credit":"Stephanie Chalkley-Rhoden · ABC News","detail":"照片拍摄于弗林德斯街车站外。","image":"/signal-stories/melbourne.jpg","focalPoint":"50% 50%","thumbnailZoom":1},
   {
     id: "prague-ztohoven", city: "布拉格", country: "捷克", title: "当信号灯开始做“不合规”的动作", period: "2007", category: "艺术介入",
     summary: "艺术团体 Ztohoven 把标准小人替换成喝酒、撒尿、躺倒与拄拐等日常姿态。",
@@ -325,7 +331,7 @@ const signalStories: SignalStory[] = [
     id: "berlin-ampelmann", city: "柏林", country: "德国", title: "一个交通符号，穿过了城市制度的变化", period: "1961—至今", category: "城市常设",
     summary: "戴宽檐帽的东德 Ampelmännchen 在统一后被保留，并成为柏林最容易被认出的街道角色之一。",
     detail: "它的姿势很适合动画：红灯张开双臂，绿灯大步前进。本项目让这一步继续走出灯箱，进入 Techno 舞池。",
-    image: "/characters/berlin-green.svg", credit: "Wikimedia Commons · 开放 SVG", sourceUrl: "https://commons.wikimedia.org/wiki/File:Ampelmann_Gr%C3%BCn.svg", cityId: "berlin", focalPoint: "50% 50%", thumbnailZoom: 1,
+    image: "/signal-stories/berlin.jpg", credit: "MHM55 · CC BY-SA 4.0 · 动画裁切调色，同许可共享", sourceUrl: "https://commons.wikimedia.org/wiki/File:20241025-Berlin-Ampelm%C3%A4nnchen-3.jpg", cityId: "berlin", focalPoint: "50% 40%", thumbnailZoom: 1,
   },
   {
     id: "london-pride", city: "伦敦", country: "英国", title: "牵手、性别符号与一整组 Pride 绿灯", period: "2016", category: "公共倡议",
@@ -747,8 +753,66 @@ const mapPoints: MapPoint[] = [
   ...signalStories.filter((story) => !story.cityId && story.lat !== undefined && story.lon !== undefined).map((story) => ({
     id: `story-${story.id}`, city: story.city, english: story.english ?? story.city, code: story.code ?? "NEW", lat: story.lat!, lon: story.lon!, storyId: story.id, special: true,
   })),
-  ...catalogCities.map((city)=>({id:`catalog-${city.id}`,city:city.city,english:city.english,code:city.code,lat:city.lat,lon:city.lon,catalogId:city.id,special:false})),
+  ...catalogCities.filter(city=>city.id!=="melbourne").map((city)=>({id:`catalog-${city.id}`,city:city.city,english:city.english,code:city.code,lat:city.lat,lon:city.lon,catalogId:city.id,special:false})),
 ];
+export const storyCount = signalStories.length;
+const specialPoints = mapPoints.filter(point => point.special);
+// Offset close European signals to keep their touch targets separate.
+const pinOffsets: Record<string, [number, number]> = {
+  AAR:[28,-91], ODE:[-17,-87], BNN:[-71,57], FRB:[-4,94],
+  EDI: [-35,-54], LON: [-53,-16], RTM: [-48,20], UTR: [-10,-25],
+  HML: [12,-59], BER: [46,-32], PRG: [48,0], VIE: [55,30],
+  MUC: [21,52], MZ: [8,14], TRI: [-20,48],
+};
+// Orthographic projection in screen pixels. Keep the artwork and hit target together.
+function projectStars(rotation:number, tilt:number, diameter:number){
+  const rad=Math.PI/180, c=Math.cos(tilt*rad), s=Math.sin(tilt*rad);
+  const radius=Math.max(0,diameter*.455-26);
+  // Move the European cluster inward as a group before separating individual pins.
+  const centerLat=51*rad, centerLon=(9-rotation)*rad;
+  const cx=diameter*.4*Math.cos(centerLat)*Math.sin(centerLon);
+  const cy=diameter*.4*(Math.cos(centerLat)*Math.cos(centerLon)*s-Math.sin(centerLat)*c);
+  const spread=Math.min(1.48,Math.max(1,diameter/355));
+  const inset=Math.min(1,Math.max(0,radius-106*spread)/Math.max(1,Math.hypot(cx,cy)));
+  const stars=specialPoints.map(point=>{
+    const lat=point.lat*rad, lon=(point.lon-rotation)*rad;
+    const z=Math.cos(lat)*Math.cos(lon);
+    const depth=z*c+Math.sin(lat)*s;
+    const fade=Math.max(0,Math.min(1,depth/.22));
+    const offset=pinOffsets[point.code];
+    const [dx,dy]=offset??[0,0];
+    const shift=offset?1-inset:0;
+    return {
+      id:point.id, half:Math.max(16,point.city.length*5.8+4), alpha:fade*fade*(3-2*fade),
+      x:diameter*.4*Math.cos(lat)*Math.sin(lon)+dx*spread-cx*shift,
+      y:diameter*.4*(z*s-Math.sin(lat)*c)+dy*spread-cy*shift
+    };
+  });
+  // Alternate separation with a radial constraint. Fading pins yield to visible ones.
+  for(let pass=0;pass<16;pass++){
+    for(let i=0;i<stars.length;i++){
+      const a=stars[i];
+      if(!a.alpha)continue;
+      for(let j=0;j<i;j++){
+        const b=stars[j];
+        if(!b.alpha)continue;
+        const x=a.x-b.x,y=a.y-b.y;
+        const d2=(x/(a.half+b.half+6))**2+(y/48)**2;
+        if(d2>=1)continue;
+        const push=(1/Math.sqrt(d2||1)-1)*.56;
+        a.x+=x*push*Math.min(1,b.alpha*5); a.y+=y*push*b.alpha;
+        b.x-=x*push*Math.min(1,a.alpha*5); b.y-=y*push*a.alpha;
+      }
+    }
+    for(const a of stars){
+      const ratio=Math.min(1,radius/(Math.hypot(a.x,a.y)||1));
+      a.x*=ratio; a.y*=ratio;
+    }
+  }
+  return new Map(stars.map(a=>[a.id,a]));
+}
+
+const noCountries: CountryCoverage[] = [];
 const MAP_POINT_COUNT=mapPoints.length;
 const COUNTRY_COUNT=195;
 const pointDisplayPriority=(point:MapPoint)=>point.special?5:point.cityId?4:point.catalogId&&catalogCities.find((city)=>city.id===point.catalogId)?.image?3:2;
@@ -827,15 +891,19 @@ const mapFeatureCards: MapFeatureCard[] = [
   {pointId:"catalog-buenosaires",city:"布宜诺斯艾利斯",image:"/map-signals/buenos-aires-signals.jpg",kicker:"WALK+CYCLE",offsetX:-66,offsetY:54,rotate:-3},
   {pointId:"catalog-johannesburg",city:"约翰内斯堡",image:"/map-signals/johannesburg-traffic-light.jpg",kicker:"STREET",offsetX:62,offsetY:58,rotate:3},
 ];
-const ensembleLayout = [
-  { left:7, bottom:13, size:66 }, { left:16, bottom:31, size:54 }, { left:25, bottom:17, size:64 }, { left:34, bottom:46, size:45 },
-  { left:43, bottom:25, size:58 }, { left:52, bottom:51, size:43 }, { left:61, bottom:14, size:67 }, { left:70, bottom:35, size:52 },
-  { left:79, bottom:19, size:63 }, { left:88, bottom:43, size:47 }, { left:11, bottom:56, size:41 }, { left:21, bottom:64, size:37 },
-  { left:31, bottom:29, size:55 }, { left:40, bottom:61, size:38 }, { left:49, bottom:11, size:68 }, { left:58, bottom:65, size:37 },
-  { left:67, bottom:55, size:41 }, { left:76, bottom:62, size:38 }, { left:86, bottom:27, size:57 }, { left:93, bottom:12, size:65 },
-] as const;
 
-export function SignalEarth() {
+export function SignalEarth({ specialOnly = false, renderPhoto, seen, parade, replay = 0 }: {
+  specialOnly?: boolean;
+  replay?: number;
+  parade?: React.ReactNode;
+  renderPhoto?: (story:SignalStory, close:()=>void, opening:boolean)=>React.ReactNode;
+  seen?: ReadonlySet<string>;
+} = {}) {
+  const running=Boolean(parade);
+  const points = specialOnly ? specialPoints : mapPoints;
+  const [opening,setOpening]=useState(false);
+  const [peek, setPeek] = useState<SignalStory | null>(null);
+  const zoomMotion=useRef({value:1.08,target:1.08});
   const [rotation, setRotation] = useState(88);
   const [tilt, setTilt] = useState(0);
   const [zoom, setZoom] = useState(1.08);
@@ -846,11 +914,12 @@ export function SignalEarth() {
   const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
   const [selectedCatalogId, setSelectedCatalogId] = useState<string | null>(null);
   const [selectedCountry,setSelectedCountry]=useState<CountryCoverage|null>(null);
-  const [countryCoverage,setCountryCoverage]=useState<CountryCoverage[]>([]);
+  const [coverage,setCountryCoverage]=useState<CountryCoverage[]>([]);
+  const countryCoverage = specialOnly ? noCountries : coverage;
   const [phase, setPhase] = useState<PreviewPhase>("preview");
-  const [ensemble, setEnsemble] = useState(false);
+
   const [archiveOpen, setArchiveOpen] = useState(false);
-  const [groupMove, setGroupMove] = useState<GroupMove>("dance");
+
   const [collected, setCollected] = useState<Set<CityId>>(new Set());
   const [soundOn, setSoundOn] = useState(false);
   const [soundLayers, setSoundLayers] = useState<Record<SoundLayer, boolean>>({ signal: true, ambient: true, performance: true });
@@ -858,7 +927,7 @@ export function SignalEarth() {
   const [fontMode,setFontMode]=useState<FontMode>("trackpad");
   const [focusedRegion,setFocusedRegion]=useState<FocusRegion|null>(null);
   const [guideOpen,setGuideOpen]=useState(false);
-  const dragOrigin = useRef<{ x: number; y: number; rotation: number; tilt: number } | null>(null);
+  const dragOrigin = useRef<{ id:number; x: number; y: number; rotation: number; tilt: number } | null>(null);
   const globeShellRef=useRef<HTMLDivElement|null>(null);
   const audioContext = useRef<AudioContext | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -876,7 +945,7 @@ export function SignalEarth() {
       node.classList.remove("auto-separated","far-separated");
     });
   },[]);
-  const closeFocusedRegion=useCallback(()=>setFocusedRegion(null),[]);
+  const closeFocusedRegion=useCallback(()=>{setPeek(null);setFocusedRegion(null)},[]);
   const returnToGlobalView=useCallback(()=>{
     setFocusedRegion(null);
     clearPointOffsets();
@@ -944,7 +1013,7 @@ export function SignalEarth() {
     setAutoRotate(false);
     if(!preserveFocus)closeFocusedRegion();
     clearPointOffsets();
-    setEnsemble(false);
+
     setArchiveOpen(false);
     setSelectedStoryId(null);
     setSelectedCatalogId(null);
@@ -969,7 +1038,7 @@ export function SignalEarth() {
     setSelectedCountry(null);
     setSelectedStoryId(id);
     setArchiveOpen(false);
-    setEnsemble(false);
+
     if(story.lon!==undefined)setRotation(story.lon);
     setSoundOn(true);
     setSoundLayers((current)=>({...current,signal:true}));
@@ -988,14 +1057,14 @@ export function SignalEarth() {
     setSelectedCountry(null);
     setSelectedCatalogId(id);
     setArchiveOpen(false);
-    setEnsemble(false);
+
     setRotation(city.lon);
     setSoundOn(true);
     tone(523,.14,"signal",true);
   },[clearPointOffsets,clearSound,closeFocusedRegion,tone]);
 
   const selectCountry=useCallback((country:CountryCoverage)=>{
-    clearSound();setSearchTerm("");setAutoRotate(false);closeFocusedRegion();clearPointOffsets();setSelectedCity(null);setSelectedStoryId(null);setSelectedCatalogId(null);setSelectedCountry(country);setArchiveOpen(false);setEnsemble(false);setRotation(country.lon);setTilt(Math.max(-68,Math.min(68,country.lat)));setZoom(1.3);tone(country.status.startsWith("verified")?659:392,.14,"signal",true);
+    clearSound();setSearchTerm("");setAutoRotate(false);closeFocusedRegion();clearPointOffsets();setSelectedCity(null);setSelectedStoryId(null);setSelectedCatalogId(null);setSelectedCountry(country);setArchiveOpen(false);setRotation(country.lon);setTilt(Math.max(-68,Math.min(68,country.lat)));setZoom(1.3);tone(country.status.startsWith("verified")?659:392,.14,"signal",true);
   },[clearPointOffsets,clearSound,closeFocusedRegion,tone]);
 
   const activatePoint=useCallback((point:MapPoint,preserveFocus=false)=>{
@@ -1004,17 +1073,70 @@ export function SignalEarth() {
     else if(point.catalogId)selectCatalogCity(point.catalogId,preserveFocus);
   },[selectCatalogCity,selectCity,selectStory]);
 
+  const showSpecial = useCallback((id?: string) => {
+    clearSound();
+    setSearchTerm("");
+
+    setArchiveOpen(false);
+    setPeek(signalStories.find(story => story.id === id) ?? null);
+  }, [clearSound]);
+
+  useEffect(() => {
+    if (!peek) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPeek(null);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [peek]);
+
   const focusAndActivatePoint=useCallback((point:MapPoint)=>{
+    if (specialOnly) return showSpecial(point.storyId);
     focusPointRegion(point);
     activatePoint(point,true);
-  },[activatePoint,focusPointRegion]);
+  },[specialOnly,showSpecial,activatePoint,focusPointRegion]);
 
   const locatePoint=useCallback((point:MapPoint)=>{
     setSearchTerm("");
     focusAndActivatePoint(point);
   },[focusAndActivatePoint]);
 
-  useEffect(()=>{fetch("/data/country-coverage.json").then((response)=>response.json()).then((data:CountryCoverage[])=>setCountryCoverage(data)).catch(()=>setCountryCoverage([]));},[]);
+  useEffect(() => {
+    if (specialOnly) {
+      setArchiveOpen(false);
+
+      cancelAnimationFrame(zoomFrame.current);
+      zoomFrame.current=0;
+      zoomMotion.current={value:1.08,target:1.08};
+      setZoom(1.08);
+      setAutoRotate(true);
+      const city=new URLSearchParams(location.search).get("city");
+      const demo=signalStories.find(s=>s.id===city);
+      setOpening(!demo);
+      setPeek(demo ?? signalStories.find(story=>story.id==="berlin-ampelmann")!);
+      setRotation(demo?.lon ?? 12);
+      setTilt(demo?.lat ?? 38);
+      return;
+    }
+    const controller = new AbortController();
+    fetch("/data/country-coverage.json", { signal: controller.signal })
+      .then(response => response.json())
+      .then(setCountryCoverage)
+      .catch(() => { if (!controller.signal.aborted) setCountryCoverage([]); });
+    return () => controller.abort();
+  }, [specialOnly,replay]);
+
+  useLayoutEffect(()=>{
+    if(opening && peek?.id!=="berlin-ampelmann") setOpening(false);
+  },[opening,peek]);
+  useLayoutEffect(()=>{
+    if(!running)return;
+    setPeek(null);
+    setSearchTerm("");
+    setArchiveOpen(false);
+
+    clearSound();
+  },[running,clearSound]);
 
   useEffect(()=>{
     if(typeof window==="undefined")return;
@@ -1055,31 +1177,6 @@ export function SignalEarth() {
     timeoutRefs.current.push(setTimeout(() => finishPerformance(selectedCity), city.duration));
   }, [clearSound, finishPerformance, queueTone, selectedCity, tone]);
 
-  const openEnsemble = useCallback(() => {
-    clearSound();
-    clearPointOffsets();
-    closeFocusedRegion();
-    setAutoRotate(false);
-    setSelectedCity(null);
-    setSelectedStoryId(null);
-    setSelectedCatalogId(null);
-    setSelectedCountry(null);
-    setEnsemble(true);
-    setArchiveOpen(false);
-    setCollected(new Set(cityIds));
-    setGroupMove("dance");
-    setSoundOn(true);
-    [110,392,659,988].forEach((frequency, index) => index === 0 ? tone(frequency, .12, "performance", true) : queueTone(frequency, index * 150, "performance", true));
-  }, [clearPointOffsets,clearSound,closeFocusedRegion, queueTone, tone]);
-
-  const changeGroupMove = useCallback((move: GroupMove) => {
-    clearSound();
-    setGroupMove(move);
-    setSoundOn(true);
-    const patterns: Record<GroupMove, number[]> = { walk:[392,523,659], dance:[110,440,784,220], spin:[523,659,784,1046] };
-    patterns[move].forEach((frequency, index) => index === 0 ? tone(frequency, .12, "performance", true) : queueTone(frequency, index * 150, "performance", true));
-  }, [clearSound, queueTone, tone]);
-
   const toggleSound = useCallback(() => {
     if (soundOn) { clearSound(); setSoundOn(false); void audioContext.current?.suspend(); }
     else { setSoundOn(true); tone(659, 0.16, "signal", true); }
@@ -1095,21 +1192,76 @@ export function SignalEarth() {
     }
   }, [soundLayers, tone]);
 
+  const [shellWidth,setShellWidth]=useState(0);
+  const zoomFrame=useRef(0);
+  const suppressedPin=useRef(false);
+  useLayoutEffect(()=>{
+    const shell=globeShellRef.current;
+    if(!specialOnly||!shell)return;
+    const measure=()=>setShellWidth(shell.clientWidth);
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(shell);
+    return ()=>observer.disconnect();
+  },[specialOnly,archiveOpen]);
+  const adjustZoom=useCallback((change:number)=>{
+    clearPointOffsets();
+    if(!specialOnly){
+      setZoom(current=>Math.max(.78,Math.min(3.4,current+change)));
+      return;
+    }
+    const {current:motion}=zoomMotion;
+    motion.target=Math.max(.78,Math.min(3.4,motion.target+change));
+    if(zoomFrame.current)return;
+    const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let last=performance.now();
+    function tick(now:number){
+      const k=reduced?1:1-Math.exp(-Math.max(1,now-last)/70);
+      last=now;
+      motion.value+=(motion.target-motion.value)*k;
+      if(Math.abs(motion.target-motion.value)<.002)motion.value=motion.target;
+      setZoom(motion.value);
+      zoomFrame.current=motion.target===motion.value?0:requestAnimationFrame(tick);
+    }
+    zoomFrame.current=requestAnimationFrame(tick);
+  },[clearPointOffsets,specialOnly]);
+  useEffect(()=>{
+    const panel=globeShellRef.current?.parentElement;
+    if(!specialOnly||!panel||archiveOpen)return;
+    const wheel=(e:WheelEvent)=>{
+      if(e.ctrlKey||!e.deltaY||peek)return;
+      e.preventDefault();
+      const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?panel.clientHeight:1);
+      adjustZoom(Math.max(-.18,Math.min(.18,-dy*.0016)));
+    };
+    panel.addEventListener("wheel",wheel,{passive:false});
+    return ()=>panel.removeEventListener("wheel",wheel);
+  },[adjustZoom,archiveOpen,specialOnly,peek]);
+  useEffect(()=>()=>cancelAnimationFrame(zoomFrame.current),[]);
+
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if(!event.isPrimary||event.button!==0)return;
+    suppressedPin.current=false;
+    setPeek(null);
     setAutoRotate(false);
     clearPointOffsets();
-    dragOrigin.current = { x: event.clientX, y: event.clientY, rotation, tilt };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    dragOrigin.current = { id:event.pointerId, x: event.clientX, y: event.clientY, rotation, tilt };
+    if(!(event.target as Element).closest(".special-pin"))event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
   };
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (dragOrigin.current) {
+    if (dragOrigin.current?.id===event.pointerId) {
+      if(!suppressedPin.current){
+        if(Math.hypot(event.clientX-dragOrigin.current.x,event.clientY-dragOrigin.current.y)<4)return;
+        suppressedPin.current=true;
+        if(event.buttons)event.currentTarget.setPointerCapture(event.pointerId);
+      }
       setRotation(dragOrigin.current.rotation - (event.clientX - dragOrigin.current.x) * 0.42);
       setTilt(Math.max(-68,Math.min(68,dragOrigin.current.tilt + (event.clientY - dragOrigin.current.y) * 0.3)));
     }
   };
-  const stopDragging = () => { dragOrigin.current = null; setDragging(false); };
-  const adjustZoom = useCallback((change:number) => {clearPointOffsets();setZoom((current)=>Math.max(.78,Math.min(3.4,Number((current+change).toFixed(2)))));},[clearPointOffsets]);
+  const stopDragging = (event: React.PointerEvent) => { if(dragOrigin.current?.id===event.pointerId){dragOrigin.current=null;setDragging(false)} };
+
   const openArchive = useCallback(() => {
     clearSound();
     setAutoRotate(false);
@@ -1118,45 +1270,56 @@ export function SignalEarth() {
     setSelectedCity(null);
     setSelectedStoryId(null);
     setSelectedCatalogId(null);
-    setEnsemble(false);
+
     setArchiveOpen(true);
   }, [clearPointOffsets,clearSound,closeFocusedRegion]);
 
   useEffect(() => () => { clearSound(); void audioContext.current?.close(); }, [clearSound]);
 
   useEffect(()=>{
-    if(!autoRotate||dragging||ensemble||archiveOpen||selectedCity||selectedStoryId||selectedCatalogId||selectedCountry)return;
+    if(running||peek||!autoRotate||dragging||archiveOpen||selectedCity||selectedStoryId||selectedCatalogId||selectedCountry)return;
     if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-    const timer=window.setInterval(()=>setRotation((current)=>Number(((current+.2)%360).toFixed(3))),80);
-    return()=>window.clearInterval(timer);
-  },[archiveOpen,autoRotate,dragging,ensemble,selectedCatalogId,selectedCity,selectedCountry,selectedStoryId]);
+    let timer:number;
+    const start=window.setTimeout(()=>{
+      let last=performance.now();
+      const spin=(now:number)=>{
+        const delta=Math.min(50,Math.max(0,now-last));
+        last=now;
+        setRotation(current=>(current+delta*.0025)%360);
+        timer=requestAnimationFrame(spin);
+      };
+      timer=requestAnimationFrame(spin);
+    },specialOnly ? 6000 : 0);
+    return()=>{window.clearTimeout(start);cancelAnimationFrame(timer)};
+  },[running,specialOnly,peek,archiveOpen,autoRotate,dragging,selectedCatalogId,selectedCity,selectedCountry,selectedStoryId]);
 
   useEffect(()=>{
-    if(!autoRotate||ensemble||archiveOpen||selectedCity||selectedStoryId||selectedCatalogId||selectedCountry)return;
+    if(specialOnly||!autoRotate||archiveOpen||selectedCity||selectedStoryId||selectedCatalogId||selectedCountry)return;
     const timer=window.setInterval(()=>setSpotlightPulse((current)=>current+1),4400);
     return()=>window.clearInterval(timer);
-  },[archiveOpen,autoRotate,ensemble,selectedCatalogId,selectedCity,selectedCountry,selectedStoryId]);
+  },[specialOnly,archiveOpen,autoRotate,selectedCatalogId,selectedCity,selectedCountry,selectedStoryId]);
 
   const normalizedSearch=searchTerm.trim().toLocaleLowerCase();
-  const searchResults=normalizedSearch?mapPoints.filter((point)=>[point.city,point.english,point.code,getPointCountry(point)].some((value)=>value.toLocaleLowerCase().includes(normalizedSearch))).slice(0,6):[];
+  const searchResults=normalizedSearch?points.filter((point)=>[point.city,point.english,point.code,getPointCountry(point)].some((value)=>value.toLocaleLowerCase().includes(normalizedSearch))).slice(0,6):[];
   const countrySearchResults=normalizedSearch?countryCoverage.filter((country)=>[country.country,country.english,country.code,country.code2,country.capital].some((value)=>value.toLocaleLowerCase().includes(normalizedSearch))).filter((country)=>!searchResults.some((point)=>getPointCountry(point)===country.country)).slice(0,Math.max(0,9-searchResults.length)):[];
   const focusedPoints=focusedRegion?focusedRegion.pointIds.map((id)=>mapPoints.find((point)=>point.id===id)).filter((point):point is MapPoint=>Boolean(point)):[];
   const focusedPointIds=new Set(focusedPoints.map((point)=>point.id));
   const selectedPointId=selectedCity?`city-${selectedCity}`:selectedStoryId?`story-${selectedStoryId}`:selectedCatalogId?`catalog-${selectedCatalogId}`:null;
-  const semanticPoints=selectSemanticPoints(mapPoints,zoom);
+  const semanticPoints=specialOnly ? specialPoints : selectSemanticPoints(mapPoints,zoom);
   const selectedPoint=selectedPointId?mapPoints.find((point)=>point.id===selectedPointId):undefined;
   const essentialPoints=[...focusedPoints,...(selectedPoint?[selectedPoint]:[])];
   const visiblePoints=[...semanticPoints,...essentialPoints.filter((point)=>!semanticPoints.some((candidate)=>candidate.id===point.id))];
-  const spotlightCandidates=mapFeatureCards.map((card)=>({card,point:mapPoints.find((point)=>point.id===card.pointId)!})).map((entry)=>({...entry,distance:Math.abs(((entry.point.lon-rotation+540)%360)-180)})).filter((entry)=>entry.distance<92).sort((a,b)=>a.distance-b.distance);
+  const projected=specialOnly?projectStars(rotation,tilt,shellWidth*zoom):null;
+  const spotlightCandidates=specialOnly?[]:mapFeatureCards.map((card)=>({card,point:mapPoints.find((point)=>point.id===card.pointId)!})).map((entry)=>({...entry,distance:Math.abs(((entry.point.lon-rotation+540)%360)-180)})).filter((entry)=>entry.distance<92).sort((a,b)=>a.distance-b.distance);
   const spotlightCard=spotlightCandidates.length?spotlightCandidates[spotlightPulse%Math.min(spotlightCandidates.length,3)]?.card:null;
 
   return (
     <main className={`signal-app raw-doodle-ui ${fontMode==="trackpad"?"font-trackpad":"font-fusion"}`}>
       <header className="app-header">
         <div className="brand-cluster">
-          <button className="wordmark" type="button" onClick={() => { clearSound(); clearPointOffsets(); closeFocusedRegion(); setSelectedCity(null); setSelectedStoryId(null); setSelectedCatalogId(null); setSelectedCountry(null); setEnsemble(false); setArchiveOpen(false); setAutoRotate(true); }}>
+          <button className="wordmark" type="button" onClick={() => { clearSound(); clearPointOffsets(); closeFocusedRegion(); setSelectedCity(null); setSelectedStoryId(null); setSelectedCatalogId(null); setSelectedCountry(null);  setArchiveOpen(false); setAutoRotate(true); }}>
             <img className="traffic-mark-illustration" src="/brand/traffic-light-illustration.png" alt="" aria-hidden="true" />
-            <span><small>SIGNAL EARTH · {COUNTRY_COUNT}</small><strong>向左转向右转</strong></span>
+            <span><small>SIGNAL EARTH · {specialOnly ? points.length : COUNTRY_COUNT}</small><strong>向左转向右转</strong></span>
           </button>
           <div className="font-switch" aria-label="字体切换">
             <button className={fontMode==="fusion"?"active":""} type="button" aria-pressed={fontMode==="fusion"} onClick={()=>setFontMode("fusion")}>PIXEL</button>
@@ -1165,9 +1328,9 @@ export function SignalEarth() {
           </div>
         </div>
         <nav className="main-nav" aria-label="主导航">
-          <button className={!ensemble && !archiveOpen ? "active" : ""} type="button" onClick={() => { clearSound(); clearPointOffsets(); closeFocusedRegion(); setSelectedCity(null); setSelectedStoryId(null); setSelectedCatalogId(null); setSelectedCountry(null); setEnsemble(false); setArchiveOpen(false); setAutoRotate(true); }}>地球</button>
+          <button className={!archiveOpen ? "active" : ""} type="button" onClick={() => { clearSound(); clearPointOffsets(); closeFocusedRegion(); setSelectedCity(null); setSelectedStoryId(null); setSelectedCatalogId(null); setSelectedCountry(null);  setArchiveOpen(false); setAutoRotate(true); }}>地球</button>
           <button className={archiveOpen ? "active" : ""} type="button" onClick={openArchive}>特别信号 <span>{String(signalStories.length).padStart(2,"0")}</span></button>
-          <button className={ensemble ? "active" : ""} type="button" onClick={openEnsemble}>全球绿灯 <span>20</span></button>
+
         </nav>
         <div className="map-search" onPointerDown={(event)=>event.stopPropagation()}>
           <label><span aria-hidden="true">⌕</span><input value={searchTerm} onChange={(event)=>setSearchTerm(event.target.value)} onKeyDown={(event)=>{if(event.key==="Escape")setSearchTerm("")}} placeholder="搜索国家／城市 / COUNTRY / CITY / ISO" aria-label="搜索地图国家或城市" autoComplete="off"/></label>
@@ -1178,14 +1341,14 @@ export function SignalEarth() {
           </div>}
         </div>
         <div className="header-tools">
-          <button className="guide-toggle" type="button" onClick={()=>setGuideOpen(true)} aria-haspopup="dialog" aria-expanded={guideOpen}>新手指南 <span aria-hidden="true">?</span></button>
+          {!specialOnly&&<button className="guide-toggle" type="button" onClick={()=>setGuideOpen(true)} aria-haspopup="dialog" aria-expanded={guideOpen}>新手指南 <span aria-hidden="true">?</span></button>}
           <button className={`sound-toggle ${soundOn ? "on" : ""}`} type="button" onClick={toggleSound} aria-pressed={soundOn}>
             <span aria-hidden="true">{soundOn ? "◖))" : "◖"}</span> SOUND {soundOn ? "ON" : "OFF"}
           </button>
         </div>
       </header>
 
-      {guideOpen&&<aside className="newcomer-guide" role="dialog" aria-modal="false" aria-labelledby="newcomer-guide-title" onPointerDown={(event)=>event.stopPropagation()}>
+      {!specialOnly&&guideOpen&&<aside className="newcomer-guide" role="dialog" aria-modal="false" aria-labelledby="newcomer-guide-title" onPointerDown={(event)=>event.stopPropagation()}>
         <header>
           <span>FIRST SIGNAL / 新手指南</span>
           <button type="button" onClick={dismissGuide} aria-label="关闭新手指南">×</button>
@@ -1199,63 +1362,84 @@ export function SignalEarth() {
         <footer><small>声音默认关闭，可从右上角随时开启。</small><button type="button" onClick={dismissGuide}>开始探索 ↗</button></footer>
       </aside>}
 
-      <section className={`earth-workspace ${selectedCity || selectedStoryId || selectedCatalogId || selectedCountry ? "has-preview" : ""} ${ensemble ? "is-ensemble" : ""} ${archiveOpen ? "is-archive" : ""}`}>
+      <section className={`earth-workspace ${selectedCity || selectedStoryId || selectedCatalogId || selectedCountry ? "has-preview" : ""} ${archiveOpen ? "is-archive" : ""}`}>
         <div className="intro-panel">
           <p className="section-code">01 / SIGNAL EARTH</p>
-          <h1 className={`lyric lyric-title ${!archiveOpen && !ensemble ? "landing-title" : ""}`}>{archiveOpen ? <>街角很小，<br />故事很大。</> : ensemble ? <>不同方向，<br />同一个绿灯。</> : <><span>Turn left,</span><span>turn right</span></>}</h1>
-          <p className="lyric intro-copy">{archiveOpen ? "同样是走与停，有的信号来自官方设计，有的是文化角色，也有艺术家短暂改写的街头规则。" : ensemble ? "二十座城市的角色散布在同一个全球舞台上。" : "世界向左 我们向右"}</p>
-          {archiveOpen ? <div className="archive-summary"><strong>{String(signalStories.length).padStart(2,"0")}</strong><span>个真实案例<br />持续补充中</span><button type="button" onClick={() => setArchiveOpen(false)}>返回地球 ↗</button></div> : !ensemble ? <>
-            <button className="global-cta" type="button" onClick={openEnsemble}><i />全球绿灯 <span>召集二十座城市</span></button>
+          <h1 className={`lyric lyric-title ${!archiveOpen ? "landing-title" : ""}`}>{archiveOpen ? <>街角很小，<br />故事很大。</> : <><span>Turn left,</span><span>turn right</span></>}</h1>
+          <p className="lyric intro-copy">{archiveOpen ? "同样是走与停，有的信号来自官方设计，有的是文化角色，也有艺术家短暂改写的街头规则。" : "世界向左 我们向右"}</p>
+          {archiveOpen ? <div className="archive-summary"><strong>{String(signalStories.length).padStart(2,"0")}</strong><span>个真实案例<br />持续补充中</span><button type="button" onClick={() => setArchiveOpen(false)}>返回地球 ↗</button></div> : <>
+
             <button className="archive-cta" type="button" onClick={openArchive}><span>特别信号档案</span><small>{String(signalStories.length).padStart(2,"0")} STORIES</small><i>↗</i></button>
-            <div className="city-shortcuts">{cityIds.map((id) => <button key={id} className={selectedCity === id ? "active" : ""} type="button" onClick={() => selectCity(id)}><span>{cities[id].code}</span><b>{cities[id].city}</b><i>↗</i></button>)}</div>
-          </> : <div className="group-controls">
-            <button className={groupMove === "walk" ? "active" : ""} type="button" onClick={() => changeGroupMove("walk")}>一起走路</button>
-            <button className={groupMove === "dance" ? "active" : ""} type="button" onClick={() => changeGroupMove("dance")}>一起跳舞</button>
-            <button className={groupMove === "spin" ? "active" : ""} type="button" onClick={() => changeGroupMove("spin")}>一起转圈</button>
-          </div>}
-          <div className="status-row"><span><strong>{archiveOpen ? String(signalStories.length).padStart(2,"0") : COUNTRY_COUNT}</strong>{archiveOpen ? "信号故事" : "国家覆盖"}</span><span><strong>{String(signalStories.length).padStart(2,"0")}</strong>特殊信号</span><span><strong>{String(collected.size).padStart(2,"0")}</strong>已体验</span></div>
+            <div className="city-shortcuts">{specialOnly ? points.map(point =>
+              <button key={point.id} className={peek?.id === point.storyId ? "active" : ""} type="button" onClick={() => showSpecial(point.storyId)}>
+                <span>{point.code}</span><b>{point.city}</b><i>↗</i>
+              </button>
+            ) : cityIds.map((id) => <button key={id} className={selectedCity === id ? "active" : ""} type="button" onClick={() => selectCity(id)}><span>{cities[id].code}</span><b>{cities[id].city}</b><i>↗</i></button>)}</div>
+          </>}
+
+          {!specialOnly && <div className="status-row"><span><strong>{archiveOpen ? String(signalStories.length).padStart(2,"0") : COUNTRY_COUNT}</strong>{archiveOpen ? "信号故事" : "国家覆盖"}</span><span><strong>{String(signalStories.length).padStart(2,"0")}</strong>特殊信号</span><span><strong>{String(collected.size).padStart(2,"0")}</strong>已体验</span></div>}
         </div>
 
-        <div className={`globe-panel ${dragging ? "dragging" : ""} ${autoRotate ? "auto-rotating" : ""} ${focusedRegion?"region-focused":""}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stopDragging} onPointerCancel={stopDragging} onWheel={(event)=>{event.preventDefault();adjustZoom(event.deltaY>0?-.08:.08)}}>
+        <div className={`globe-panel ${dragging ? "dragging" : ""} ${autoRotate ? "auto-rotating" : ""} ${focusedRegion?"region-focused":""}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stopDragging} onPointerCancel={stopDragging} onLostPointerCapture={stopDragging} onWheel={specialOnly?undefined:(event)=>{event.preventDefault();adjustZoom(event.deltaY>0?-.08:.08)}}>
           {!archiveOpen && <div ref={globeShellRef} className="globe-shell" style={{transform:`scale(${zoom})`}}>
-            <CobeGlobe rotation={rotation} tilt={tilt} countries={countryCoverage} />
-            {!ensemble&&countryCoverage.map((country,countryIndex)=>{
+            <CobeGlobe points={points} rotation={rotation} tilt={tilt} countries={countryCoverage} />
+            {countryCoverage.map((country,countryIndex)=>{
               const active=selectedCountry?.code===country.code;
               const verified=country.status.startsWith("verified");
               const evidence=verified||country.status==="commons-category"||country.status==="traffic-category";
               return <button key={`country-${country.code}`} data-map-point={`country-${country.code}`} className={`country-map-pin ${verified?"verified":evidence?"evidence":"collecting"} ${active?"active":""} ${focusedRegion?"muted":""}`} style={{positionAnchor:`--cobe-country-${country.code}`,left:"anchor(center)",top:"anchor(center)",opacity:focusedRegion?0:`var(--cobe-visible-country-${country.code},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) scale(var(--cobe-visible-country-${country.code},0))`,"--pin-delay":`${-((countryIndex%23)*.11)}s`} as React.CSSProperties} type="button" onPointerDown={(event)=>event.stopPropagation()} onPointerLeave={(event)=>event.currentTarget.blur()} onClick={()=>selectCountry(country)} aria-label={`查看${country.country}的行人信号收集状态`}><i/><span><strong>{country.country}</strong><small>{country.code} · {country.status.startsWith("verified")?"已找到素材":country.status==="research-needed"?"采集中":"已有线索"}</small></span></button>;
             })}
-            {!ensemble&&visiblePoints.map((point,pointIndex)=>{
+            {visiblePoints.map((point,pointIndex)=>{
               const active=point.cityId?selectedCity===point.cityId:point.storyId?selectedStoryId===point.storyId:selectedCatalogId===point.catalogId;
               const visited=point.cityId?collected.has(point.cityId):false;
               const inFocus=focusedPointIds.has(point.id);
-              return <button key={point.id} data-map-point={point.id} className={`map-pin cobe-map-pin ${point.catalogId?"catalog-pin":""} ${point.special?"special-pin":""} ${active?"active":""} ${visited?"visited":""} ${inFocus?"focus-anchor":""} ${focusedRegion&&!inFocus?"muted":""} ${focusedRegion?.seedPointId===point.id?"focus-seed":""}`} style={{positionAnchor:`--cobe-${point.id}`,left:"anchor(center)",top:"anchor(center)",opacity:focusedRegion&&!inFocus?0:`var(--cobe-visible-${point.id},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) scale(var(--cobe-visible-${point.id},0))`,"--pin-delay":`${-((pointIndex%19)*.14)}s`} as React.CSSProperties} type="button" onPointerDown={(event)=>event.stopPropagation()} onPointerLeave={(event)=>event.currentTarget.blur()} onClick={()=>focusAndActivatePoint(point)} aria-label={`聚焦并预览${point.city}${point.special?"特殊信号":"红绿灯小人"}`}><i/><span><strong>{point.city}</strong><small>{point.special?`SPECIAL · ${point.code}`:point.english}</small></span></button>;
+              const star=projected?.get(point.id);
+              const read=seen?.has(point.storyId??"");
+              const offset = star ? {
+                left:"50%",top:"50%",opacity:shellWidth?star.alpha:0,
+                visibility:star.alpha>0?"visible":"hidden",
+                pointerEvents:star.alpha>.35?"auto":"none",
+                transform:`translate(-50%,-50%) translate(${star.x/zoom}px,${star.y/zoom}px) scale(${1/zoom})`,
+                "--pin-fill": read ? "#171717" : "#fff",
+              } : {};
+              return <button key={point.id} data-map-point={point.id} data-seen={specialOnly?Boolean(read):undefined} className={`map-pin cobe-map-pin ${point.catalogId?"catalog-pin":""} ${point.special?"special-pin":""} ${active?"active":""} ${visited?"visited":""} ${inFocus?"focus-anchor":""} ${focusedRegion&&!inFocus?"muted":""} ${focusedRegion?.seedPointId===point.id?"focus-seed":""}`} style={{positionAnchor:`--cobe-${point.id}`,left:"anchor(center)",top:"anchor(center)",opacity:focusedRegion&&!inFocus?0:`var(--cobe-visible-${point.id},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) scale(var(--cobe-visible-${point.id},0))`,"--pin-delay":`${-((pointIndex%19)*.14)}s`,...offset} as React.CSSProperties & Record<`--${string}`,string>} type="button" onPointerDown={specialOnly?undefined:(event)=>event.stopPropagation()} onPointerLeave={(event)=>event.currentTarget.blur()} onClick={event=>{if(!specialOnly||!event.detail||!suppressedPin.current)focusAndActivatePoint(point)}} aria-label={specialOnly ? `查看${point.city}特别信号，${read?"已看":"未看"}` : `聚焦并预览${point.city}${point.special?"特殊信号":"红绿灯小人"}`}><i/>{specialOnly && <svg className="ink-star" viewBox="0 0 32 32" aria-hidden="true"><path d="M15 2 Q18 7 19 11 Q24 10 30 11 Q26 15 22 18 Q24 23 25 29 Q19 26 16 23 Q11 27 6 29 Q8 24 9 18 Q4 15 2 12 Q6 11 12 11 Q13 6 15 2Z" /></svg>}{specialOnly?<em className="star-city">{point.city}</em>:<span><strong>{point.city}</strong><small>{point.special?`SPECIAL · ${point.code}`:point.english}</small></span>}</button>;
             })}
-            {!ensemble&&!focusedRegion&&zoom<=1.5&&spotlightCard&&[spotlightCard].map((card)=>{
+            {!specialOnly&&!focusedRegion&&zoom<=1.5&&spotlightCard&&[spotlightCard].map((card)=>{
               const point=mapPoints.find((item)=>item.id===card.pointId);
               if(!point)return null;
               return <button key={`${card.pointId}-${spotlightPulse}`} className={`map-feature-card signal-spotlight feature-${point.id}`} style={{positionAnchor:`--cobe-${point.id}`,left:"anchor(center)",top:"anchor(center)",opacity:`var(--cobe-visible-${point.id},0)`,transform:`translate(-50%,-50%) scale(${Number((1/zoom).toFixed(4))}) translate(${card.offsetX}px,${card.offsetY}px) rotate(${card.rotate}deg) scale(var(--cobe-visible-${point.id},0))`} as React.CSSProperties} type="button" onPointerDown={(event)=>event.stopPropagation()} onClick={()=>focusAndActivatePoint(point)} aria-label={`聚焦并查看${card.city}${card.kicker}信号资料`}><em>NOW PASSING</em><img src={card.image} alt="" aria-hidden="true"/><span><strong>{card.city}</strong><small>{card.kicker}</small></span></button>;
             })}
           </div>}
-          {!ensemble&&!archiveOpen&&focusedRegion&&<div className="globe-focus-note" onPointerDown={(event)=>event.stopPropagation()}><span><small>{focusedRegion.focusCode} · {focusedRegion.english}</small><strong>{focusedRegion.focusCity}已居中</strong><em>{focusedRegion.name}：{focusedRegion.totalCount} 个城市信号点 · {focusedRegion.specialCount} 个特别信号 · {focusedRegion.evidenceCount} 个已有素材</em></span><button type="button" onClick={returnToGlobalView}>← 返回全球视图</button></div>}
-          {!ensemble && !archiveOpen && <div className="globe-controls" onPointerDown={(event)=>event.stopPropagation()}><button className={autoRotate?"active":""} type="button" onClick={()=>{clearPointOffsets();closeFocusedRegion();setAutoRotate((current)=>!current)}} aria-label={autoRotate?"暂停地球自转":"继续地球自转"}>{autoRotate?"Ⅱ":"▶"}</button><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value - 30)}} aria-label="向左旋转地球">←</button><span>{focusedRegion?`${focusedRegion.name} · ${focusedRegion.totalCount} 个信号点`:autoRotate?"自动巡游中 / SIGNALS PASSING":"点击圆点聚焦放大 / 缩放只改变地球"}</span><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value + 30)}} aria-label="向右旋转地球">→</button><i/><button type="button" onClick={() => adjustZoom(-.14)} aria-label="缩小地球">−</button><strong>{Math.round(zoom*100)}%</strong><button type="button" onClick={() => adjustZoom(.14)} aria-label="放大地球">＋</button></div>}
-          {ensemble && <EnsembleStage move={groupMove} />}
-          {archiveOpen && <SignalArchive onClose={() => setArchiveOpen(false)} onSelectCity={selectCity} onSelectStory={selectStory} />}
+          {!archiveOpen&&focusedRegion&&<div className="globe-focus-note" onPointerDown={(event)=>event.stopPropagation()}><span><small>{focusedRegion.focusCode} · {focusedRegion.english}</small><strong>{focusedRegion.focusCity}已居中</strong><em>{focusedRegion.name}：{focusedRegion.totalCount} 个城市信号点 · {focusedRegion.specialCount} 个特别信号 · {focusedRegion.evidenceCount} 个已有素材</em></span><button type="button" onClick={returnToGlobalView}>← 返回全球视图</button></div>}
+          {parade}
+          {!running && peek && <figure className={opening && peek.id==="berlin-ampelmann"?"signal-peek opening":"signal-peek"} onPointerDown={event => event.stopPropagation()} onWheel={event => event.stopPropagation()}>
+            {renderPhoto ? renderPhoto(peek, () => setPeek(null),opening && peek.id==="berlin-ampelmann") : <img src={peek.image} alt={peek.title} style={{objectPosition:peek.focalPoint}} />}
+            {["pingtung","bonn","melbourne"].includes(peek.id) && <small className="photo-credit">{peek.credit}</small>}
+            <button type="button" className="peek-close" aria-label="关闭信号图片" onClick={() => setPeek(null)}>×</button>
+            <figcaption>
+              <button type="button" aria-label="上一个特别信号" onClick={() => setPeek(signalStories.at(signalStories.indexOf(peek)-1)!)}>←</button>
+              <a href={peek.sourceUrl} target="_blank" rel="noreferrer" title={peek.credit}>{peek.city} ↗</a>
+              <button type="button" aria-label="下一个特别信号" onClick={() => setPeek(signalStories[(signalStories.indexOf(peek)+1)%signalStories.length])}>→</button>
+            </figcaption>
+          </figure>}
+          {!archiveOpen && <div className="globe-controls" onPointerDown={(event)=>event.stopPropagation()}><button className={autoRotate?"active":""} type="button" onClick={()=>{clearPointOffsets();closeFocusedRegion();setAutoRotate((current)=>!current)}} aria-label={autoRotate?"暂停地球自转":"继续地球自转"}>{autoRotate?"Ⅱ":"▶"}</button><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value - 30)}} aria-label="向左旋转地球">←</button><span>{focusedRegion?`${focusedRegion.name} · ${focusedRegion.totalCount} 个信号点`:specialOnly?"特别信号":autoRotate?"自动巡游中 / SIGNALS PASSING":"点击圆点聚焦放大 / 缩放只改变地球"}</span><button type="button" onClick={() => {clearPointOffsets();closeFocusedRegion();setAutoRotate(false);setRotation((value) => value + 30)}} aria-label="向右旋转地球">→</button><i/><button type="button" onClick={() => adjustZoom(-.14)} aria-label="缩小地球">−</button><strong>{Math.round(zoom*100)}%</strong><button type="button" onClick={() => adjustZoom(.14)} aria-label="放大地球">＋</button></div>}
+
+          {archiveOpen && <SignalArchive onClose={() => setArchiveOpen(false)} onSelectCity={specialOnly ? city => showSpecial(signalStories.find(s => s.cityId === city)?.id) : selectCity} onSelectStory={specialOnly ? showSpecial : selectStory} />}
         </div>
 
-        {selectedCity && !ensemble && <CityPreview city={cities[selectedCity]} phase={phase} soundLayers={soundLayers}
+        {selectedCity && <CityPreview city={cities[selectedCity]} phase={phase} soundLayers={soundLayers}
           onClose={() => { clearSound(); setSelectedCity(null); }} onPlay={startPerformance} onPreviewSound={() => { setSoundOn(true); setSoundLayers((current) => ({ ...current, signal: true })); playSignal(selectedCity, true); }}
           onToggleLayer={toggleLayer} onOpenArchive={openArchive} />}
-        {selectedStoryId && !ensemble && <SignalStoryPreview story={signalStories.find((story)=>story.id===selectedStoryId)!} onClose={()=>setSelectedStoryId(null)} onOpenArchive={openArchive} />}
-        {selectedCatalogId && !ensemble && <CatalogCityPreview city={catalogCities.find((city)=>city.id===selectedCatalogId)!} onClose={()=>setSelectedCatalogId(null)} onOpenArchive={openArchive} />}
-        {selectedCountry && !ensemble && <CountryCoveragePreview country={selectedCountry} onClose={()=>setSelectedCountry(null)} />}
+        {selectedStoryId && <SignalStoryPreview story={signalStories.find((story)=>story.id===selectedStoryId)!} onClose={()=>setSelectedStoryId(null)} onOpenArchive={openArchive} />}
+        {selectedCatalogId && <CatalogCityPreview city={catalogCities.find((city)=>city.id===selectedCatalogId)!} onClose={()=>setSelectedCatalogId(null)} onOpenArchive={openArchive} />}
+        {selectedCountry && <CountryCoveragePreview country={selectedCountry} onClose={()=>setSelectedCountry(null)} />}
       </section>
       <footer className="app-footer"><span>{fontMode==="trackpad"?"testType trackpad · Xiaoyuan Gao / notyourtypefoundry":"LOCAL PROTOTYPE · NOT DEPLOYED"}</span><span>COBE WEBGL · {COUNTRY_COUNT} COUNTRIES · {MAP_POINT_COUNT} CITY POINTS · {String(signalStories.length).padStart(2,"0")} SPECIAL SIGNALS</span></footer>
     </main>
   );
 }
 
-function CobeGlobe({ rotation, tilt, countries }: { rotation: number; tilt: number; countries:CountryCoverage[] }) {
+function CobeGlobe({ rotation, tilt, points, countries }: { rotation: number; tilt: number; points:MapPoint[]; countries:CountryCoverage[] }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const globeRef = useRef<Globe | null>(null);
   const rotationRef = useRef({ rotation, tilt });
@@ -1264,9 +1448,9 @@ function CobeGlobe({ rotation, tilt, countries }: { rotation: number; tilt: numb
     const canvas=canvasRef.current;
     const container=canvas?.parentElement;
     if(!canvas||!container)return;
-    const markers: Marker[]=[...countries.map((country)=>({location:[country.lat,country.lon] as [number,number],size:country.status.startsWith("verified") ? .0045 : .0022,id:`country-${country.code}`,color:[0,0,0] as [number,number,number]})),...mapPoints.map((point)=>({
+    const markers: Marker[]=[...countries.map((country)=>({location:[country.lat,country.lon] as [number,number],size:country.status.startsWith("verified") ? .0045 : .0022,id:`country-${country.code}`,color:[0,0,0] as [number,number,number]})),...points.map((point): Marker =>({
       location:[point.lat,point.lon],
-      size:point.catalogId ? .006 : .012,
+      size:points===specialPoints ? 0 : point.catalogId ? .006 : .012,
       id:point.id,
       color:[0,0,0],
     }))];
@@ -1312,7 +1496,7 @@ function CobeGlobe({ rotation, tilt, countries }: { rotation: number; tilt: numb
     });
     observer.observe(container);
     return()=>{cancelAnimationFrame(primeFrame);observer.disconnect();globeRef.current?.destroy();globeRef.current=null};
-  },[countries]);
+  },[countries,points]);
 
   useEffect(()=>{
     rotationRef.current={rotation,tilt};
@@ -1347,7 +1531,7 @@ function SignalArchive({ onClose, onSelectCity, onSelectStory }: { onClose: () =
     <header><div><span>FIELD NOTES / {String(signalStories.length).padStart(2,"0")}</span><h2>特别信号档案</h2><p>不只收集造型，也记录它为什么出现在这条街上。</p></div><button type="button" onClick={onClose} aria-label="关闭特别信号档案">×</button></header>
     <div className="story-grid">{signalStories.map((story, index) => <article className={`story-card story-${story.id}`} key={story.id}>
       <figure><img src={story.image} alt={`${story.city}：${story.title}`} style={{objectPosition:story.focalPoint,"--thumb-zoom":story.thumbnailZoom} as React.CSSProperties} /><figcaption>{String(index + 1).padStart(2, "0")} / {story.period}</figcaption></figure>
-      <div className="story-copy"><div className="story-meta"><span>{story.country} · {story.city}</span><b>{story.category}</b></div><h3>{story.title}</h3><p>{story.summary}</p><small>{story.detail}</small><div className="story-actions"><button type="button" onClick={() => story.cityId ? onSelectCity(story.cityId) : onSelectStory(story.id)}>在地球上看它</button><a href={story.sourceUrl} target="_blank" rel="noreferrer">来源 ↗</a></div><em>PHOTO · {story.credit}</em></div>
+      <div className="story-copy"><div className="story-meta"><span>{story.country} · {story.city}</span><b>{story.category}</b></div><h3>{story.title}</h3><p>{story.summary}</p><small>{story.detail}</small><div className="story-actions"><button type="button" onClick={() => story.cityId ? onSelectCity(story.cityId) : onSelectStory(story.id)}>在地球上看它</button><a href={story.sourceUrl} target="_blank" rel="noreferrer">来源 ↗</a></div><em>{story.credit}</em></div>
     </article>)}</div>
   </section>;
 }
@@ -1359,7 +1543,7 @@ function SignalStoryPreview({ story, onClose, onOpenArchive }: { story: SignalSt
   return <aside className="special-preview">
     <header><div><span>{story.country} · {story.code}</span><h2>{story.city}</h2><small>{story.english}</small></div><button type="button" onClick={onClose} aria-label="关闭特殊信号预览">×</button></header>
     <figure><img src={story.image} alt={`${story.city}：${story.title}`} style={{objectPosition:story.focalPoint,"--preview-zoom":Math.max(1,story.thumbnailZoom-.16)} as React.CSSProperties} />{hasAnimatedCharacter&&<TracedSignalCharacter storyId={story.id} playing={playing}/>}<figcaption><b>{story.category}</b><span>{story.period}</span></figcaption></figure>
-    <div className="special-preview-copy"><small>{hasTracedAsset?"REAL LED TRACE / 实物 SVG 抠取":hasAnimatedCharacter?"PIXEL INTERPRETATION / 像素演绎":"ARCHIVE PHOTO / 实拍档案"}</small><h3>{story.title}</h3><p>{story.summary}</p><span>{story.detail}</span><em>PHOTO · {story.credit}</em></div>
+    <div className="special-preview-copy"><small>{hasTracedAsset?"REAL LED TRACE / 实物 SVG 抠取":hasAnimatedCharacter?"PIXEL INTERPRETATION / 像素演绎":"ARCHIVE PHOTO / 实拍档案"}</small><h3>{story.title}</h3><p>{story.summary}</p><span>{story.detail}</span><em>{story.credit}</em></div>
     <div className={`special-preview-actions ${hasAnimatedCharacter?"":"photo-only"}`}>{hasAnimatedCharacter?<button className={playing?"active":""} type="button" onClick={()=>setPlaying((current)=>!current)}>{playing?"暂停动作":"让它动起来"}</button>:<span className="photo-only-badge">真实案例</span>}<button type="button" onClick={onOpenArchive}>{signalStories.length} 个案例</button><a href={story.sourceUrl} target="_blank" rel="noreferrer">来源 ↗</a></div>
   </aside>;
 }
@@ -1411,12 +1595,4 @@ function CityEnvironment({ city }: { city: CityId }) {
   if(city==="prague")return <div className="prague-photo-city" aria-hidden="true"><figure className="kafka-photo"><img src="/city-photos/prague-01.jpg" alt=""/><figcaption>KAFKA HEAD · USER PHOTO</figcaption></figure><figure className="freud-photo"><img src="/city-photos/prague-02.jpg" alt=""/><figcaption>HANGING FREUD · USER PHOTO</figcaption></figure><span className="photo-vignette"/></div>;
   if((city==="vienna"||city==="amsterdam"||city==="saopaulo")&&cities[city].referencePhoto)return <div className={`source-photo-city source-photo-${city}`} aria-hidden="true"><img src={cities[city].referencePhoto} alt=""/><span/><small>{cities[city].english} · SIGNAL ARCHIVE</small></div>;
   return <div className={`metro-city metro-${city}`} aria-hidden="true"><span className="metro-skyline">{Array.from({length:10},(_,i)=><i key={i}/>)}</span><span className="metro-landmark"><i/><i/><i/></span><span className="metro-ground"/><span className="metro-weather"/><small>{cities[city].english}</small></div>;
-}
-
-function EnsembleStage({ move }: { move: GroupMove }) {
-  return <div className={`ensemble-stage move-${move}`}>
-    <div className="global-rings" aria-hidden="true"><i/><i/><i/></div>
-    <div className="crossing" aria-hidden="true">{Array.from({length:13},(_,i)=><i key={i}/>)}</div>
-    {cityIds.map((id,index)=>{const position=ensembleLayout[index];return <div className={`ensemble-character ensemble-${id}`} style={{"--person-color":cities[id].color,"--delay":`${index*-.11}s`,left:`${position.left}%`,bottom:`${position.bottom}%`,width:`${position.size}px`,height:`${Math.round(position.size*1.58)}px`,zIndex:Math.round(100-position.bottom)} as React.CSSProperties} key={id}><CharacterGraphic city={id}/><small>{cities[id].code}</small></div>})}
-  </div>;
 }
